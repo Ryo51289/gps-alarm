@@ -132,6 +132,9 @@ void main() {
             'lib/features/alarm_settings/data/trip_start_reporter.dart',
         // T29.2 §4.2 (coder, for review): fixed literal message, probe IPA.
         'TelemetryProbeMarker': 'lib/core/telemetry/diag/telemetry_probe.dart',
+        // T42.1 §4 (coder, for review): fixed literal message.
+        'AdsConfigInvalid':
+            'lib/features/monetization/data/ads_config_source.dart',
       });
     });
 
@@ -160,6 +163,40 @@ void main() {
         // 'RemoteConfigInvalid($kTripEngineParamsKey)' (a const key name).
         expect(all, constNoArg, reason: path);
       }
+    });
+
+    // T42.1 review minor #3 (tester): same convention as RemoteConfigInvalid.
+    test('AdsConfigInvalid: const, no argument, field-free', () {
+      var total = 0;
+      for (final MapEntry(key: path, value: text) in lib.entries) {
+        final all = countIn(text, RegExp(r'\bAdsConfigInvalid\((?!\$)'));
+        final constNoArg = countIn(
+          text,
+          RegExp(r'const\s+AdsConfigInvalid\(\)'),
+        );
+        // The `(?!\$)` lookahead skips the toString text
+        // 'AdsConfigInvalid($kAdsConfigKey)' (a const key name).
+        expect(all, constNoArg, reason: path);
+        total += all;
+      }
+      expect(total, greaterThan(0), reason: 'the guard sees the construction');
+      // The class carries nothing: a const no-arg constructor and a toString
+      // built from the const key only.
+      final source =
+          lib['lib/features/monetization/data/ads_config_source.dart']!;
+      final start = source.indexOf('final class AdsConfigInvalid');
+      expect(start, isNonNegative);
+      final body = source.substring(start, source.indexOf('\n}', start));
+      expect(body, contains('const new();'));
+      expect(
+        body,
+        contains(r"String toString() => 'AdsConfigInvalid($kAdsConfigKey)';"),
+      );
+      expect(
+        RegExp(r'\bfinal\s+\w+[\w<>?, ]*\s+\w+\s*;').hasMatch(body),
+        isFalse,
+        reason: 'AdsConfigInvalid must stay field-free',
+      );
     });
 
     test('TripConfigRejected: built once, from validateTripConfig', () {

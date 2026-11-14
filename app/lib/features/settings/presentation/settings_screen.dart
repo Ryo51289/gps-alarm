@@ -22,6 +22,10 @@ import 'package:napstop/features/alarm_settings/presentation/alarm_settings_stri
 import 'package:napstop/features/feedback/presentation/feedback_action.dart';
 import 'package:napstop/features/home/domain/readiness.dart';
 import 'package:napstop/features/home/presentation/home_providers.dart';
+import 'package:napstop/features/monetization/data/monetization_flags.dart';
+import 'package:napstop/features/monetization/domain/ad_decision.dart';
+import 'package:napstop/features/monetization/presentation/monetization_providers.dart';
+import 'package:napstop/features/monetization/presentation/widgets/ads_consent_switch.dart';
 import 'package:napstop/features/settings/domain/settings_logic.dart';
 import 'package:napstop/features/settings/presentation/settings_providers.dart';
 import 'package:napstop/features/settings/presentation/settings_strings.dart';
@@ -233,6 +237,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ref.read(engineParamsReaderProvider).current().json,
     );
     final consent = ref.watch(telemetryProvider).consent;
+    // T42.1 §5.4: Pro row and ad consent only with D1 on.
+    final monetization = ref.watch(monetizationUiProvider);
+    final proOwned =
+        monetization && ref.watch(entitlementProvider).status == ProStatus.pro;
     final caps = ref.watch(platformAlarmCapsProvider);
     final canPreview = canPreviewSound(caps, resolveSoundId(alarm.soundId));
     // T28.3 §4: options the iPhone alarm ignores are hidden, with one note.
@@ -506,12 +514,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             NapSectionHeader(l.settingsSectionPrivacy),
             headerGap,
             ConsentSwitches(controller: consent),
+            if (monetization) ...[
+              const SizedBox(height: NapSpace.s12),
+              const AdsConsentSwitch(),
+            ],
             gap,
             // 6. Other.
             NapSectionHeader(l.settingsSectionOther),
             headerGap,
             NapListGroup(
               children: [
+                if (monetization)
+                  NapListRow(
+                    key: const ValueKey('settings-pro'),
+                    title: l.settingsPro,
+                    subtitle: l.settingsProHint,
+                    trailing: proOwned
+                        ? NapBadge(
+                            label: l.settingsProOwned,
+                            tone: NapTone.success,
+                          )
+                        : null,
+                    chevron: true,
+                    onTap: () => unawaited(context.openPro()),
+                  ),
                 NapListRow(
                   title: l.settingsPermissions,
                   trailing: switch (readiness.value?.level) {

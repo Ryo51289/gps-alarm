@@ -14,6 +14,11 @@ final tripsRepositoryProvider = Provider<TripsRepository>(
   (ref) => DriftTripsRepository(ref.watch(appDatabaseProvider)),
 );
 
+/// Completed real trips (T42.1 D7): ads show only after the first one.
+final completedTripCountProvider = StreamProvider<int>(
+  (ref) => ref.watch(tripsRepositoryProvider).watchCompletedRealTripCount(),
+);
+
 final savedPlacesRepositoryProvider = Provider<SavedPlacesRepository>(
   (ref) => DriftSavedPlacesRepository(
     ref.watch(appDatabaseProvider),

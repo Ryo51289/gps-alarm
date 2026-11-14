@@ -18,6 +18,8 @@ import 'package:napstop/features/home/presentation/widgets/readiness_card.dart';
 import 'package:napstop/features/home/presentation/widgets/recent_trips_section.dart';
 import 'package:napstop/features/home/presentation/widgets/saved_place_sheet.dart';
 import 'package:napstop/features/home/presentation/widgets/saved_places_grid.dart';
+import 'package:napstop/features/monetization/domain/ads_config.dart';
+import 'package:napstop/features/monetization/presentation/widgets/ad_slot.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
 
 /// Screen 1 "Trang chủ" (T22 §9).
@@ -235,6 +237,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onOpenPermissions: () => unawaited(_openOnboarding()),
                 onOpenBatteryGuide: () => unawaited(_openBatteryGuide()),
               ),
+              // T42.1 D4: the last child; nothing (no space) without an ad.
+              const AdSlot(slot: AdSlotId.home),
             ],
           ),
         ),

@@ -14,6 +14,8 @@ import 'package:napstop/features/history/presentation/history_providers.dart';
 import 'package:napstop/features/history/presentation/history_strings.dart';
 import 'package:napstop/features/history/presentation/widgets/history_stats_card.dart';
 import 'package:napstop/features/history/presentation/widgets/history_trip_tile.dart';
+import 'package:napstop/features/monetization/domain/ads_config.dart';
+import 'package:napstop/features/monetization/presentation/widgets/ad_slot.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
 
 /// Screen 11 "Lịch sử" (T28 §3.4): month stats, vehicle filter, the trips
@@ -111,6 +113,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     }
 
     final count = rows?.length ?? 0;
+    // T42.1 §5.2: the ad slot is the last item once the history is known
+    // (also under the empty / filtered-empty message); not while loading or
+    // after an error.
+    final withAd = history.hasValue && !history.hasError;
+    final listLength = header.length + (message != null ? 1 : count);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -124,8 +131,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               NapSpace.page,
               NapSpace.s24,
             ),
-            itemCount: header.length + (message != null ? 1 : count),
+            itemCount: listLength + (withAd ? 1 : 0),
             itemBuilder: (context, i) {
+              if (i == listLength) {
+                return const AdSlot(slot: AdSlotId.history);
+              }
               if (i < header.length) {
                 return header[i];
               }

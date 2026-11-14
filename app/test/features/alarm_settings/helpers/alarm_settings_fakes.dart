@@ -96,6 +96,18 @@ class FakeTripsRepository implements TripsRepository {
       Stream.value(rows.values.toList());
 
   @override
+  Stream<int> watchCompletedRealTripCount() => Stream.value(
+    rows.values
+        .where(
+          (r) =>
+              !r.simulated &&
+              r.result != null &&
+              r.result != TripOutcomeMsg.cancelled,
+        )
+        .length,
+  );
+
+  @override
   Future<int> markUnfinishedAsUnknown({
     required String? exceptTripId,
     required int startedBeforeMs,

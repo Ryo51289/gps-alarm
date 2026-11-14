@@ -42,6 +42,8 @@ void main() {
       AppRoutes.tracking,
       AppRoutes.alarm,
       AppRoutes.overshoot,
+      // T42.1 §5.3: NapStop Pro (paywall), full screen.
+      AppRoutes.pro,
     });
     expect(AppRoutes.history, '/trips');
     expect(AppRoutes.tripDefaults, '${AppRoutes.settings}/trip-defaults');

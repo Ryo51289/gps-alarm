@@ -351,7 +351,7 @@ void main() {
               : const Duration(hours: 1),
         );
         expect(rc.fetchTimeout, const Duration(seconds: 10));
-        expect(rc.defaults, {'trip_engine_params': ''});
+        expect(rc.defaults, {'trip_engine_params': '', 'ads_config': ''});
       });
     }
 

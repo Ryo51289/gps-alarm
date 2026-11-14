@@ -20,7 +20,7 @@ void main() {
         await EngineParamsSource(client, flavor: flavor).initialize();
         expect(client.minimumFetchInterval, interval);
         expect(client.fetchTimeout, const Duration(seconds: 10));
-        expect(client.defaults, {'trip_engine_params': ''});
+        expect(client.defaults, {'trip_engine_params': '', 'ads_config': ''});
       });
     }
 

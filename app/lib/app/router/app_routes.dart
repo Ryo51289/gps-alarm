@@ -51,6 +51,9 @@ abstract final class AppRoutes {
   /// Screen 8 (T27): `/overshoot?trip=<id>[&past=<m>][&open=1]`
   /// (`OvershootArgs`).
   static const String overshoot = '/overshoot';
+
+  /// NapStop Pro (T42.1 §5.3), full screen; only reachable with D1 on.
+  static const String pro = '/pro';
 }
 
 /// Query value of `/destination` that turns screen 2 into a picker:
@@ -95,6 +98,9 @@ extension AppNavigation on BuildContext {
   Future<void> openOnboarding() => push<void>(AppRoutes.onboarding);
 
   Future<void> openBatteryGuide() => push<void>(AppRoutes.batteryGuide);
+
+  /// NapStop Pro (T42.1).
+  Future<void> openPro() => push<void>(AppRoutes.pro);
 }
 
 /// Opens screen 2 as a picker for [slot]. A seam for widget tests.

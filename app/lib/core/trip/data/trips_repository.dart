@@ -61,6 +61,10 @@ abstract interface class TripsRepository {
   /// (month stats).
   Stream<List<TripRecord>> watchRealTripsSince(int sinceMs);
 
+  /// T42.1 D7: number of completed real trips: `simulated = false`,
+  /// `result` set and not `cancelled` (onTime, snoozed, missed).
+  Stream<int> watchCompletedRealTripCount();
+
   /// T28 D4: sets ended_at = [endedAtMs] on rows without a result and an end
   /// that started before [startedBeforeMs], except [exceptTripId] (the
   /// running trip). Returns the number of rows changed.
@@ -169,6 +173,20 @@ final class DriftTripsRepository implements TripsRepository {
     return query.watch().map(
       (rows) => rows.map(_toDomain).toList(growable: false),
     );
+  }
+
+  @override
+  Stream<int> watchCompletedRealTripCount() {
+    final count = countAll();
+    final t = _db.trips;
+    final query = _db.selectOnly(t)
+      ..addColumns([count])
+      ..where(
+        t.simulated.equals(false) &
+            t.result.isNotNull() &
+            t.result.equalsValue(TripOutcomeMsg.cancelled).not(),
+      );
+    return query.map((row) => row.read(count) ?? 0).watchSingle();
   }
 
   @override

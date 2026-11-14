@@ -13,6 +13,7 @@ import 'package:napstop/features/battery_guide/presentation/battery_guide_screen
 import 'package:napstop/features/destination/presentation/destination_screen.dart';
 import 'package:napstop/features/history/presentation/history_screen.dart';
 import 'package:napstop/features/home/presentation/home_screen.dart';
+import 'package:napstop/features/monetization/presentation/pro_screen.dart';
 import 'package:napstop/features/onboarding/data/onboarding_progress.dart';
 import 'package:napstop/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:napstop/features/settings/presentation/settings_screen.dart';
@@ -139,6 +140,12 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
           key: ValueKey(OvershootArgs.fromUri(state.uri)),
           args: OvershootArgs.fromUri(state.uri)!,
         ),
+      ),
+      // T42.1 §5.3: NapStop Pro (paywall), over the bottom navigation.
+      GoRoute(
+        path: AppRoutes.pro,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, _) => const ProScreen(),
       ),
     ],
   );

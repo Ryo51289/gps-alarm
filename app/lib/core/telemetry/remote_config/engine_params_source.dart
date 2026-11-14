@@ -13,6 +13,7 @@ import 'package:napstop/core/logging/app_log.dart';
 import 'package:napstop/core/telemetry/crash/crash_reporter.dart';
 import 'package:napstop/core/telemetry/remote_config/engine_params_override.dart';
 import 'package:napstop/core/telemetry/remote_config/remote_config_client.dart';
+import 'package:napstop/core/telemetry/remote_config/remote_config_keys.dart';
 
 /// T29 §6: 1 h in prod (changes apply within the hour during beta), 5 min
 /// in dev. The SDK default is 12 h.
@@ -24,8 +25,12 @@ Duration minimumFetchIntervalFor(AppFlavor flavor) => switch (flavor) {
 /// SDK fetch timeout, and the longest [EngineParamsSource.refresh] waits.
 const Duration kRemoteConfigFetchTimeout = Duration(seconds: 10);
 
-/// In-app default: empty → engine defaults (`fromOverrides(null)`).
-const Map<String, Object> kRemoteConfigDefaults = {kTripEngineParamsKey: ''};
+/// In-app defaults: `trip_engine_params` empty → engine defaults
+/// (`fromOverrides(null)`); `ads_config` empty → ads off (T42.1 D1).
+const Map<String, Object> kRemoteConfigDefaults = {
+  kTripEngineParamsKey: '',
+  kAdsConfigKey: '',
+};
 
 /// Reported once per session when the active value is not usable.
 final class RemoteConfigInvalid implements SafeDiagnostic {
@@ -44,6 +49,11 @@ final class EngineParamsSource implements EngineParamsReader {
   });
 
   final RemoteConfigClient _client;
+
+  /// The session's Remote Config client, shared with other keys (T42.1
+  /// `ads_config`).
+  RemoteConfigClient get client => _client;
+
   final AppFlavor flavor;
   final CrashReporter? _crash;
   final Duration fetchTimeout;

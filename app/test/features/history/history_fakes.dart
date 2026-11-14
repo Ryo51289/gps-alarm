@@ -113,4 +113,7 @@ class ScriptedTripsRepository implements TripsRepository {
   @override
   Stream<List<TripRecord>> watchRealTripsSince(int sinceMs) =>
       const Stream.empty();
+
+  @override
+  Stream<int> watchCompletedRealTripCount() => const Stream.empty();
 }

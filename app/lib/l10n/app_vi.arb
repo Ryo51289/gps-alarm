@@ -3026,5 +3026,162 @@
         "type": "String"
       }
     }
+  },
+  "adLabel": "Quảng cáo",
+  "@adLabel": {
+    "description": "T42.1: label always shown at the top of an ad slot (screens 1 and 11)."
+  },
+  "adReport": "Báo cáo",
+  "@adReport": {
+    "description": "T42.1: button next to the ad label that opens an email reporting the ad."
+  },
+  "adReportSemantic": "Báo cáo quảng cáo này",
+  "@adReportSemantic": {
+    "description": "T42.1: screen reader label of the report button of an ad."
+  },
+  "adRemove": "Bỏ quảng cáo",
+  "@adRemove": {
+    "description": "T42.1: button in an ad slot that opens the NapStop Pro screen."
+  },
+  "houseAdProTitle": "Không muốn thấy quảng cáo?",
+  "@houseAdProTitle": {
+    "description": "T42.1: title of NapStop's own banner inviting to buy Pro."
+  },
+  "houseAdProBody": "Mua NapStop Pro một lần là hết quảng cáo. Báo thức vẫn miễn phí như cũ.",
+  "@houseAdProBody": {
+    "description": "T42.1: body of NapStop's own banner inviting to buy Pro."
+  },
+  "adConsentTitle": "Quảng cáo giúp NapStop miễn phí",
+  "@adConsentTitle": {
+    "description": "T42.1: title of the card asking consent to Google ads, inside the ad slot."
+  },
+  "adConsentBody": "Cho phép Google hiện một banner nhỏ ở đây? Quảng cáo không cá nhân hoá. Google có thể dùng mã thiết bị và địa chỉ IP (ước lượng tỉnh/thành). NapStop không gửi vị trí GPS của bạn.",
+  "@adConsentBody": {
+    "description": "T42.1: body of the ad consent card: non-personalised ads, device ID and IP, never GPS."
+  },
+  "adConsentAllow": "Đồng ý",
+  "@adConsentAllow": {
+    "description": "T42.1: ad consent card, allow Google ads. Same size and style as the decline button."
+  },
+  "adConsentDeny": "Không, cảm ơn",
+  "@adConsentDeny": {
+    "description": "T42.1: ad consent card, decline Google ads. Same size and style as the allow button."
+  },
+  "adConsentSaveFailed": "Chưa lưu được lựa chọn. Thử lại.",
+  "@adConsentSaveFailed": {
+    "description": "T42.1: snack bar when the ad consent answer could not be stored."
+  },
+  "adReportSubjectWord": "Báo cáo quảng cáo",
+  "@adReportSubjectWord": {
+    "description": "T42.1: word in the subject of the ad report email, after [NapStop]."
+  },
+  "adReportPrompt": "Quảng cáo nào không phù hợp? Mô tả nội dung và lúc bạn thấy nó:",
+  "@adReportPrompt": {
+    "description": "T42.1: first line of the ad report email body."
+  },
+  "proTitle": "NapStop Pro",
+  "@proTitle": {
+    "description": "T42.1: title of the NapStop Pro screen (paywall)."
+  },
+  "proSubtitle": "Mua một lần, dùng mãi.",
+  "@proSubtitle": {
+    "description": "T42.1: subtitle of the NapStop Pro screen: one-time purchase."
+  },
+  "proBenefitNoAds": "Không quảng cáo",
+  "@proBenefitNoAds": {
+    "description": "T42.1: Pro benefit row: no ads."
+  },
+  "proBenefitCommute": "Tuyến đi làm: tự bật theo dõi",
+  "@proBenefitCommute": {
+    "description": "T42.1: Pro benefit row (shown once T23.8 ships): commute tracking starts by itself."
+  },
+  "proBenefitWidget": "Widget 1 chạm",
+  "@proBenefitWidget": {
+    "description": "T42.1: Pro benefit row (shown once T43 ships): one-tap widget."
+  },
+  "proBenefitSounds": "Âm báo của riêng bạn",
+  "@proBenefitSounds": {
+    "description": "T42.1: Pro benefit row (shown once shipped): custom alarm sounds."
+  },
+  "proBenefitPlaces": "Lưu không giới hạn địa điểm",
+  "@proBenefitPlaces": {
+    "description": "T42.1: Pro benefit row (shown once shipped): unlimited saved places."
+  },
+  "proFreeForever": "Báo thức và mọi cảnh báo an toàn luôn miễn phí.",
+  "@proFreeForever": {
+    "description": "T42.1: banner on the Pro screen: the alarm core is always free."
+  },
+  "proFamilySharing": "Dùng chung được với gia đình qua Chia sẻ trong gia đình.",
+  "@proFamilySharing": {
+    "description": "T42.1: iOS only, Pro screen: the purchase works with Apple Family Sharing."
+  },
+  "proBuyLifetime": "Mua một lần · {price}",
+  "@proBuyLifetime": {
+    "description": "T42.1: main button of the Pro screen; price is the store's formatted price, e.g. 79.000 ₫.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "proRestore": "Khôi phục giao dịch",
+  "@proRestore": {
+    "description": "T42.1: Pro screen button that restores an earlier purchase."
+  },
+  "proOwned": "Bạn đang dùng NapStop Pro",
+  "@proOwned": {
+    "description": "T42.1: Pro screen when Pro is owned."
+  },
+  "proThanks": "Cảm ơn bạn đã ủng hộ NapStop!",
+  "@proThanks": {
+    "description": "T42.1: snack bar after a successful purchase."
+  },
+  "proPending": "Đang chờ thanh toán",
+  "@proPending": {
+    "description": "T42.1: Pro screen when the purchase awaits payment."
+  },
+  "proUnavailable": "Chưa kết nối được cửa hàng. Thử lại sau.",
+  "@proUnavailable": {
+    "description": "T42.1: Pro screen when the store or the product is not available; also a failed restore."
+  },
+  "proPurchaseFailed": "Chưa mua được. Thử lại sau.",
+  "@proPurchaseFailed": {
+    "description": "T42.1: snack bar after a failed purchase."
+  },
+  "proRestored": "Đã khôi phục NapStop Pro.",
+  "@proRestored": {
+    "description": "T42.1: snack bar after a successful restore."
+  },
+  "proRestoreNone": "Không tìm thấy giao dịch nào để khôi phục.",
+  "@proRestoreNone": {
+    "description": "T42.1: snack bar when restore found no purchase."
+  },
+  "proPrivacy": "Chính sách quyền riêng tư",
+  "@proPrivacy": {
+    "description": "T42.1: link on the Pro screen to the privacy policy (opens outside the app)."
+  },
+  "proTerms": "Điều khoản sử dụng",
+  "@proTerms": {
+    "description": "T42.1: link on the Pro screen to the terms of use (opens outside the app)."
+  },
+  "settingsPro": "NapStop Pro",
+  "@settingsPro": {
+    "description": "T42.1: screen 12, first row of the Other group, opens the Pro screen."
+  },
+  "settingsProHint": "Bỏ quảng cáo và thêm tiện ích",
+  "@settingsProHint": {
+    "description": "T42.1: subtitle of the NapStop Pro row of screen 12."
+  },
+  "settingsProOwned": "Đã mua",
+  "@settingsProOwned": {
+    "description": "T42.1: badge on the NapStop Pro row of screen 12 when Pro is owned."
+  },
+  "settingsAdsConsent": "Quảng cáo từ Google",
+  "@settingsAdsConsent": {
+    "description": "T42.1: screen 12 privacy switch: allow Google ads."
+  },
+  "settingsAdsConsentHint": "Tắt thì chỉ hiện quảng cáo của NapStop. Không cá nhân hoá, không dùng vị trí GPS.",
+  "@settingsAdsConsentHint": {
+    "description": "T42.1: subtitle of the Google ads switch of screen 12."
   }
 }
