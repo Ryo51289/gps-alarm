@@ -463,6 +463,18 @@ jobs:
               "$RUNNER_TEMP/xctest.log" 2>/dev/null | tail -n 40 || echo "no XCTest summary"
             echo '```'
             echo
+            # T42.1 E2: per-case result of every failed/skipped RunnerTests case, and every line of StoreKitProTests
+            # (X01-X05: case result, skip reason, assertion messages, class time). Paths are cut to the file name.
+            echo "### XCTest cases (failed/skipped) and StoreKitProTests"
+            echo
+            echo '```'
+            grep -E -i "Test Case .* (failed|skipped)|StoreKitProTests|Test skipped" "$RUNNER_TEMP/xctest.log" 2>/dev/null |
+              grep -v -E '^ *(CompileSwift|SwiftCompile|SwiftDriver|Ld|ProcessInfoPlistFile|CpResource|Copy|builtin-|cd |/Applications/)' |
+              sed -E 's#/[^ :]*/([^/ :]+\.swift)#\1#g' | head -n 80 || true
+            grep -A 1 -E "Test Suite 'StoreKitProTests' (passed|failed)" "$RUNNER_TEMP/xctest.log" 2>/dev/null | head -n 4 ||
+              echo "no StoreKitProTests suite line"
+            echo '```'
+            echo
             echo "### Integration tests"
             echo
             echo "| file | result | time |"
