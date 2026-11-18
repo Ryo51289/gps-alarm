@@ -52,8 +52,10 @@ sau khi sửa chạy `app/ios/Core/scripts/test-wsl.sh --filter Commute` (và te
   requiredSeparationM = max(2000, ceil(max(R(templateTowardB), R(templateTowardA)) + 1000))
   ```
   Trường thiếu (ca lỗi V5/V6) tính như 0. Khoảng cách A–B = haversine, bán kính 6 371 008,8 m; `tooClose` ⇔ khoảng cách <
-  `requiredSeparationM`. Giá trị mẫu (params mặc định): distance 1000 → 2000; time 10 phút bus → 3686; smart bus → 3686; smart train
-  → 8385; smart coach/unknown → 9056.
+  `requiredSeparationM`. Giá trị mẫu (params mặc định): distance 1000 → 2000; time 10 phút bus → 3686. Smart theo số phút
+  (`smartTargetS`; mặc định 300 = 5 phút từ T46, PO 18/11/2026): 5 phút (JSON `null`) bus → 2297, train → 4565, coach/unknown → 4889;
+  10 phút (`{"smartTargetS":600}`) bus → 3686, train → 8385, coach/unknown → 9056; 15 phút (`{"smartTargetS":900}`) bus → 5075,
+  train → 12204, coach/unknown → 13223. Mẫu SMART do app tạo mang JSON đã nối số phút (T46 §3), nên ca 10 phút ghi rõ JSON.
 
 ## `trigger_cases.json`
 

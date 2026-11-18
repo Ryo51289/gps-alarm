@@ -581,7 +581,7 @@ final class Oracle {
     final hT = switch (mode) {
       'distance' => max(0, sM - threshold!) * 432 ~/ (100 * kmh),
       'time' => max(0, eta + 20 - 60 * threshold!),
-      _ => max(0, eta + 20 - 600),
+      _ => max(0, eta + 20 - 300),
     };
     final hintEstimateT =
         asOfT + max<int>(600, hT + 30 - min(3600, max(0, hT - 600) ~/ 4));

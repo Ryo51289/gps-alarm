@@ -178,4 +178,17 @@ void main() {
   test('toString hides values', () {
     expect(_d.toString(), isNot(contains('240')));
   });
+
+  test('T46-U16 smartTargetS default 300, range 300-1200', () {
+    expect(AlarmSettingsParams.defaults.smartTargetS, 300);
+    expect(AlarmSettingsParams.fromOverrideJson(null).smartTargetS, 300);
+    expect(
+      AlarmSettingsParams.fromOverrideJson('{"smartTargetS":299}').smartTargetS,
+      300,
+    );
+    expect(
+      AlarmSettingsParams.fromOverrideJson('{"smartTargetS":900}').smartTargetS,
+      900,
+    );
+  });
 }

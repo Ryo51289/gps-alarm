@@ -236,8 +236,8 @@ struct CommuteUnitTests {
         #expect(CommuteRouteValidator.requiredSeparationM(CS.route(templateB: time, templateA: time)) == 5_075)
         #expect(CommuteRouteValidator.validate(CS.route(templateB: time, templateA: time)) == "route: tooClose")
         #expect(CommuteRouteValidator.validate(CS.route()) == nil)
-        // Review C1 #1: SMART bus on 2 200 m would alarm at the pickup point (needs 3 686 m).
-        let smart = CS.template("B", mode: .smart, distanceM: nil)
+        // Review C1 #1: SMART bus 10 min on 2 200 m would alarm at the pickup point (needs 3 686 m). T46: 10 min pinned.
+        let smart = CS.template("B", mode: .smart, distanceM: nil, params: #"{"smartTargetS":600}"#)
         let r4 = CS.route(bLat: 21.0 + 2_200 / 111_195.08, templateB: smart, templateA: smart)
         #expect(CommuteRouteValidator.validate(r4) == "route: tooClose")
         let sep = CommuteRouteValidator.separation(r4)
@@ -379,11 +379,17 @@ struct CommuteUnitTests {
         ("time 5 bus", CS.template("B", mode: .time, distanceM: nil, timeMin: 5), 1_296.296_296, 2_297),
         ("time 10 bus", CS.template("B", mode: .time, distanceM: nil, timeMin: 10), 2_685.185_185, 3_686),
         ("time 15 bus", CS.template("B", mode: .time, distanceM: nil, timeMin: 15), 4_074.074_074, 5_075),
-        ("smart bus", CS.template("B", mode: .smart, distanceM: nil), 2_685.185_185, 3_686),
-        ("smart train", CS.template("B", mode: .smart, distanceM: nil, vehicle: .train), 7_384.259_259, 8_385),
-        ("smart coach", CS.template("B", mode: .smart, distanceM: nil, vehicle: .coach), 8_055.555_556, 9_056),
-        ("smart unknown", CS.template("B", mode: .smart, distanceM: nil, vehicle: .unknown), 8_055.555_556, 9_056),
-        ("smart bus slow 25", CS.template("B", mode: .smart, distanceM: nil, params: #"{"smartSlowSpeedKmh":25}"#),
+        // T46 (PO 18/11/2026): Smart default 300 s = 5 min; 10 and 15 min are the per-trip choices (JSON appended by the app).
+        ("smart bus", CS.template("B", mode: .smart, distanceM: nil), 1_296.296_296, 2_297),
+        ("smart bus 10", CS.template("B", mode: .smart, distanceM: nil, params: #"{"smartTargetS":600}"#), 2_685.185_185, 3_686),
+        ("smart bus 15", CS.template("B", mode: .smart, distanceM: nil, params: #"{"smartTargetS":900}"#), 4_074.074_074, 5_075),
+        ("smart train", CS.template("B", mode: .smart, distanceM: nil, vehicle: .train), 3_564.814_815, 4_565),
+        ("smart train 10", CS.template("B", mode: .smart, distanceM: nil, vehicle: .train, params: #"{"smartTargetS":600}"#),
+         7_384.259_259, 8_385),
+        ("smart coach", CS.template("B", mode: .smart, distanceM: nil, vehicle: .coach), 3_888.888_889, 4_889),
+        ("smart unknown", CS.template("B", mode: .smart, distanceM: nil, vehicle: .unknown), 3_888.888_889, 4_889),
+        ("smart bus slow 25", CS.template("B", mode: .smart, distanceM: nil,
+                                          params: #"{"smartSlowSpeedKmh":25,"smartTargetS":600}"#),
          4_166.666_667, 5_167),
         ("smart bus target 1200", CS.template("B", mode: .smart, distanceM: nil, params: #"{"smartTargetS":1200}"#),
          5_462.962_963, 6_463),
@@ -400,7 +406,7 @@ struct CommuteUnitTests {
         }
         // The larger of the two templates wins, whatever the direction.
         let d = CS.template("A")
-        let t = CS.template("A", mode: .smart, distanceM: nil, vehicle: .train)
+        let t = CS.template("A", mode: .smart, distanceM: nil, vehicle: .train, params: #"{"smartTargetS":600}"#)  // T46: 10 min
         #expect(CommuteRouteValidator.requiredSeparationM(CS.route(templateB: d, templateA: t)) == 8_385)
         #expect(CommuteRouteValidator.requiredSeparationM(CS.route(templateB: t, templateA: d)) == 8_385)
         // Malformed overrides: default params, like the engine.

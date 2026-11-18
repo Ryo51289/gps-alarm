@@ -116,7 +116,8 @@ class TesterT121Test {
         val cvDr = closing // k = ground/closing, vDr = ground → etaS = dNow/closing + 20
         val d = (eta0 - 20.0) * cvDr
         // T10.6 §6: U107 loses GPS >= gpsLostLongS before the alarm and checks the A10 pre-alert rule, so W is off (U120 d: W on).
-        val st = trackingState(config, p = params("{\"gpsLostLongS\": 0}"), d = d, ground = ground, closing = closing, slow = slow)
+        // T46: SMART keeps the 10 min target the U107 numbers were derived with (slowDistM 2 500 m).
+        val st = trackingState(config, p = params("{\"gpsLostLongS\": 0, \"smartTargetS\": 600}"), d = d, ground = ground, closing = closing, slow = slow)
         val e = driverFrom(st)
         val lost = e.tickMs(S + lostAfterS(st.params, st.policyIntervalAtLastFixS, st.policy) * 1000L)
         assertTrue(lost.events.any { it is GpsLost })
@@ -275,7 +276,8 @@ class TesterT121Test {
                 val d = when (config.mode) {
                     AlarmMode.DISTANCE -> 500.0 + c * x
                     AlarmMode.TIME -> (600.0 - 20.0 + x) * c
-                    AlarmMode.SMART -> TMathMax(1000.0 + c * x, (600.0 - 20.0 + x) * c)
+                    // T46: default smartTargetS 300.
+                    AlarmMode.SMART -> TMathMax(1000.0 + c * x, (300.0 - 20.0 + x) * c)
                 }
                 val e = driverFrom(trackingState(config, d = d, ground = g, closing = c))
                 var s = e.tickMs(S + 1_000)

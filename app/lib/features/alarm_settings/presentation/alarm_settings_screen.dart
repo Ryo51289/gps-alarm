@@ -417,6 +417,8 @@ class _Content extends StatelessWidget {
               onChanged(settings.copyWith(distanceThresholdM: m)),
           onTimeChanged: (t) =>
               onChanged(settings.copyWith(timeThresholdMin: t)),
+          onSmartTargetChanged: (m) =>
+              onChanged(settings.copyWith(smartTargetMin: m)),
         ),
         const SizedBox(height: NapSpace.s12),
         PreAlertRow(

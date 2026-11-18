@@ -200,6 +200,21 @@ void main() {
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
 
+  testWidgets('T46-W06 trip defaults: smart chip 15 → store, summary', (
+    tester,
+  ) async {
+    final kv = FakeKeyValueStore();
+    final h = await _pump(tester, kv: kv);
+    expect(find.text('Thông minh · 5 phút'), findsOneWidget);
+    await _tap(tester, find.text('Chế độ báo'));
+    await _tap(tester, find.widgetWithText(NapChip, '15 phút'));
+    await _flush(h);
+    expect(kv.values['tripDefaults.smartMin'], 15);
+    await _tap(tester, find.byTooltip('Quay lại'));
+    expect(h.location, AppRoutes.settings);
+    expect(find.text('Thông minh · 15 phút'), findsOneWidget);
+  });
+
   testWidgets('S07 headphones off → ringAndVibrate (D11)', (tester) async {
     final kv = FakeKeyValueStore({'tripDefaults.alarmStyle': 'headphonesOnly'});
     final h = await _pump(tester, kv: kv);

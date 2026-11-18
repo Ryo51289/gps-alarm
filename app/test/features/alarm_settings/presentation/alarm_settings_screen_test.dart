@@ -13,6 +13,7 @@ import 'package:napstop/core/preferences/trip_settings.dart';
 import 'package:napstop/core/telemetry/remote_config/engine_params_override.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
+import 'package:napstop/core/trip/domain/trip_record.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
 import 'package:napstop/features/alarm_settings/domain/alarm_settings_args.dart';
 import 'package:napstop/features/alarm_settings/domain/trip_starter.dart';
@@ -81,8 +82,9 @@ void main() {
       isSemantics(label: 'Thông minh', isSelected: true, isButton: true),
     );
     expect(find.text('App tự chọn lúc báo'), findsOneWidget);
-    expect(find.textContaining('khoảng 10 phút để tỉnh ngủ'), findsOneWidget);
-    expect(summaryText('còn khoảng 10 phút (tự tính)'), findsOneWidget);
+    // T46: Smart default is 5 minutes.
+    expect(find.textContaining('khoảng 5 phút để tỉnh ngủ'), findsOneWidget);
+    expect(summaryText('còn khoảng 5 phút (tự tính)'), findsOneWidget);
     expect(
       find.text('Rung khẽ khi còn 30 phút, rồi mới báo chính'),
       findsOneWidget,
@@ -243,16 +245,147 @@ void main() {
     );
   });
 
-  testWidgets('W09 smartTargetS 900: 15 minutes', (tester) async {
-    await pumpAlarmSettings(
+  // T46 replaces W09: Remote Config no longer decides the Smart minutes.
+  testWidgets('T46-W01 smart chips 5/10/15, 5 selected', (tester) async {
+    await pumpAlarmSettings(tester);
+    for (final m in [5, 10, 15]) {
+      expect(
+        _semanticsOf(tester, chip('$m phút')),
+        isSemantics(label: '$m phút', isSelected: m == 5, isButton: true),
+      );
+    }
+    expect(find.text('Thời gian tỉnh ngủ'), findsOneWidget);
+    expect(find.textContaining('khoảng 5 phút để tỉnh ngủ'), findsOneWidget);
+    expect(summaryText('còn khoảng 5 phút (tự tính)'), findsOneWidget);
+  });
+
+  testWidgets('T46-W02 Remote Config smartTargetS 900: still 5 minutes', (
+    tester,
+  ) async {
+    final h = await pumpAlarmSettings(
       tester,
       params: const EngineParamsOverride(
         json: '{"smartTargetS":900}',
         id: '12345678',
       ),
     );
-    expect(find.textContaining('khoảng 15 phút để tỉnh ngủ'), findsOneWidget);
-    expect(summaryText('còn khoảng 15 phút (tự tính)'), findsOneWidget);
+    expect(find.textContaining('khoảng 5 phút để tỉnh ngủ'), findsOneWidget);
+    expect(summaryText('còn khoảng 5 phút (tự tính)'), findsOneWidget);
+    await _start(tester);
+    expect(
+      h.bridge.startTripCalls.single.config.engineParamsJson,
+      '{"smartTargetS":900,"smartTargetS":300}',
+    );
+  });
+
+  testWidgets('T46-W03 chip 10: texts, JSON, defaults not written', (
+    tester,
+  ) async {
+    final h = await pumpAlarmSettings(tester);
+    await tapVisible(tester, chip('10 phút'));
+    expect(
+      _semanticsOf(tester, chip('10 phút')),
+      isSemantics(label: '10 phút', isSelected: true, isButton: true),
+    );
+    expect(find.textContaining('khoảng 10 phút để tỉnh ngủ'), findsOneWidget);
+    expect(summaryText('còn khoảng 10 phút (tự tính)'), findsOneWidget);
+    await _start(tester);
+    expect(
+      h.bridge.startTripCalls.single.config.engineParamsJson,
+      '{"smartTargetS":600}',
+    );
+    expect(h.kv.values.containsKey(PreferenceKeys.tripSmartMin), isFalse);
+  });
+
+  testWidgets('T46-W04 switching mode keeps 15; distance JSON verbatim', (
+    tester,
+  ) async {
+    final h = await pumpAlarmSettings(tester);
+    await tapVisible(tester, chip('15 phút'));
+    await tapVisible(tester, find.text('Khoảng cách'));
+    await tapVisible(tester, find.text('Thông minh'));
+    expect(
+      _semanticsOf(tester, chip('15 phút')),
+      isSemantics(label: '15 phút', isSelected: true, isButton: true),
+    );
+    await tapVisible(tester, find.text('Khoảng cách'));
+    await _start(tester);
+    expect(h.bridge.startTripCalls.single.config.engineParamsJson, isNull);
+  });
+
+  testWidgets('T46-W05 stored default 10 selects chip 10', (tester) async {
+    await pumpAlarmSettings(tester, prefs: {PreferenceKeys.tripSmartMin: 10});
+    expect(
+      _semanticsOf(tester, chip('10 phút')),
+      isSemantics(label: '10 phút', isSelected: true, isButton: true),
+    );
+    expect(find.textContaining('khoảng 10 phút để tỉnh ngủ'), findsOneWidget);
+  });
+
+  testWidgets('T46-W07 a11y: tap targets, contrast, chip and group labels', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpAlarmSettings(tester, size: const Size(360, 640));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    for (final m in [5, 10, 15]) {
+      expect(
+        _semanticsOf(tester, chip('$m phút')),
+        isSemantics(label: '$m phút', isSelected: m == 5, isButton: true),
+      );
+    }
+    expect(find.bySemanticsLabel('Thời gian tỉnh ngủ'), findsOneWidget);
+    handle.dispose();
+  });
+
+  for (final (locale, unit) in [('vi', 'phút'), ('en', 'min')]) {
+    testWidgets('T46-W08 text scale 2.0, 360x640, $locale: chips whole', (
+      tester,
+    ) async {
+      await pumpAlarmSettings(
+        tester,
+        textScale: 2,
+        size: const Size(360, 640),
+        locale: Locale(locale),
+      );
+      expect(tester.takeException(), isNull);
+      for (final m in [5, 10, 15]) {
+        await tester.ensureVisible(chip('$m $unit'));
+        await tester.pumpAndSettle();
+        expectLabelWhole(tester, '$m $unit');
+      }
+      expect(tester.takeException(), isNull);
+      final start = locale == 'vi' ? 'Bắt đầu theo dõi' : 'Start tracking';
+      expect(tester.getRect(find.text(start)).bottom, lessThanOrEqualTo(640));
+    });
+  }
+
+  testWidgets('T46-W09 restart of a smart trip uses the stored default', (
+    tester,
+  ) async {
+    await pumpAlarmSettings(
+      tester,
+      prefs: {PreferenceKeys.tripSmartMin: 15},
+      extra: TripDraft.fromRecord(
+        TripRecord.started(
+          id: 'old',
+          draft: kDraftTrain,
+          alarm: const TripAlarmChoice(
+            mode: AlarmModeMsg.smart,
+            distanceThresholdM: 1000,
+            timeThresholdMin: 15,
+            preAlertEnabled: true,
+          ),
+          startedAtMs: 1,
+        ),
+      ),
+    );
+    expect(
+      _semanticsOf(tester, chip('15 phút')),
+      isSemantics(label: '15 phút', isSelected: true, isButton: true),
+    );
   });
 
   testWidgets('W10 style hints and one checked card', (tester) async {

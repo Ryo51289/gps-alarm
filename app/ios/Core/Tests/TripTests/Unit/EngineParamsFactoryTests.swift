@@ -135,6 +135,19 @@ struct EngineParamsFactoryTests {
         // No cross-field group: each key is accepted alone, whatever the others are.
         #expect(Self.p(#"{"gpsLostLongS": 0, "gpsLostLongHintFactor": 0, "passedClosestSlowRiseM": 0}"#).rejected.isEmpty)
     }
+
+    @Test("T46-S01..S03 smartTargetS: default 300 (I 300 300 1200); appended duplicate key keeps the last; 299 → default")
+    func t46() {
+        #expect(EngineParamsFactory.fromOverrides(nil).smartTargetS == 300)
+        let i = ParamTable.index(of: "smartTargetS")!
+        let s = ParamTable.PARAM_SPECS[i]
+        #expect(s.kind == .int && s.defaultValue == 300 && s.min == 300 && s.max == 1200)
+        let appended = EngineParamsFactory.fromOverrides(#"{"preAlertLeadS":2400,"smartTargetS":900,"smartTargetS":600}"#)
+        #expect(appended.smartTargetS == 600 && appended.preAlertLeadS == 2400)
+        #expect(EngineParamsFactory.fromOverrides(#"{"smartTargetS":300}"#).smartTargetS == 300)
+        #expect(Self.p(#"{"smartTargetS":299}"#).params.smartTargetS == 300)
+        #expect(Self.p(#"{"smartTargetS":299}"#).rejected == ["smartTargetS"])
+    }
 }
 
 @Suite("TripConfigValidationTests")

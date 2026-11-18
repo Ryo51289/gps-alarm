@@ -102,11 +102,11 @@ func runCase(_ trace: LoadedTrace, _ spec: CaseSpec) async -> [ModeResult] {
 
 @Suite("TraceSuite")
 struct TraceSuite {
-    @Test("Fixture directory loads (17 traces, 65 cases, 340 runs after T11.5)")
+    @Test("Fixture directory loads (17 traces, 69 cases, 348 runs after T46)")
     func catalogLoads() throws {
         #expect(LoadedTrace.all.count == CaseCatalog.traceCount)
         #expect(CaseCatalog.traceCount == 17)
-        #expect(CaseCatalog.refs.count == 65)
+        #expect(CaseCatalog.refs.count == 69)  // T46: + 4 smart cases
         var runs = 0
         for ref in CaseCatalog.refs {
             let (t, spec) = try CaseCatalog.load(ref)

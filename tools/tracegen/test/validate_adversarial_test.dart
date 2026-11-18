@@ -1702,9 +1702,10 @@ void _tg48() {
       // follow min(estimateT, hintEstimateT).
       for (final (t, caseId, sM, hint, nb)
           in <(_Target, String, int, int, int?)>[
-            // TR29 smart coach: 30000·432 ~/ 6000 = 2160; +20 −600 = 1580;
-            // 1580 + 30 − 980 ~/ 4 (245) = 1365 → H 6870 > E 6590 → NB 6290.
-            (md, tr29, 30000, 6870, 6290),
+            // TR29 smart coach (T46: smartTargetS 300, E 6815): 30000·432 ~/
+            // 6000 = 2160; +20 −300 = 1880; 1880 + 30 − 1280 ~/ 4 (320) =
+            // 1590 → H 7095 > E 6815 → NB 6515.
+            (md, tr29, 30000, 7095, 6515),
             // TR22 D1000 train: 19000·432 ~/ 5500 = 1492; 1492 + 30 − 223 =
             // 1299 → H 32684 < E 33303 → NB 32384.
             (dh, tr22, 20000, 32684, 32384),
@@ -1746,22 +1747,22 @@ void _tg48() {
         md,
         (j) {
           _obj(md.caseOf(j, tr29), ['expectFallback', 'window'])['modeAtT'] =
-              6715;
+              7015; // T46: modeAtT 7010 (arrival − 300)
         },
         [
           (
             p(md, tr29, 'expectFallback.window.estimateT'),
-            'is 6590 but T11 §5.3 gives 6594',
+            'is 6815 but T11 §5.3 gives 6819',
           ),
           (
             p(md, tr29, 'expectFallback.notAfter'),
-            'is 6710 but estimateT + toleranceS[1] = 6714',
+            'is 6935 but estimateT + toleranceS[1] = 6939',
           ),
         ],
       ),
       (
-        // Hint train 55: 17350·432 ~/ 5500 = 1362; +20 −600 = 782;
-        // 782 + 30 − 45 = 767 → H 6272 → NB 5972.
+        // Hint train 55 (T46: smartTargetS 300): 17350·432 ~/ 5500 = 1362;
+        // +20 −300 = 1082; 1082 + 30 − 120 = 992 → H 6497 → NB 6197.
         'V12 coach_md_tb/smart_kill vehicleHint train',
         md,
         (j) {
@@ -1770,11 +1771,11 @@ void _tg48() {
         [
           (
             p(md, tr29, 'expectFallback.window.hintEstimateT'),
-            'but T11 §5.3 gives 6272',
+            'but T11 §5.3 gives 6497',
           ),
           (
             p(md, tr29, 'expectFallback.notBefore'),
-            'min(estimateT, hintEstimateT) + toleranceS[0] = 5972',
+            'min(estimateT, hintEstimateT) + toleranceS[0] = 6197',
           ),
         ],
       ),

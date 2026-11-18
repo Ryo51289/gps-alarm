@@ -38,7 +38,7 @@ final class AlarmSettingsParams {
     this.expectedSpeedKmhCoach = 60,
     this.expectedSpeedKmhBus = 20,
     this.expectedSpeedKmhUnknown = 60,
-    this.smartTargetS = 600,
+    this.smartTargetS = 300,
     this.preAlertLeadS = 1800,
     this.preAlertDistanceFactor = 5,
     this.preAlertMinDistanceM = 3000,

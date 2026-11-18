@@ -1211,12 +1211,16 @@
   },
   "alarmSettingsSmartBody": "Đảm bảo bạn có khoảng {minutes} phút để tỉnh ngủ và soạn đồ, dù xe chạy nhanh hay chậm.",
   "@alarmSettingsSmartBody": {
-    "description": "Screen 3 smart mode: body of the panel. minutes = engine smart target.",
+    "description": "Screen 3 / trip defaults, smart mode: body of the panel. minutes = the chosen chip (5/10/15).",
     "placeholders": {
       "minutes": {
         "type": "int"
       }
     }
+  },
+  "alarmSettingsSmartTargetLabel": "Thời gian tỉnh ngủ",
+  "@alarmSettingsSmartTargetLabel": {
+    "description": "Screen 3 / trip defaults, smart mode: label above the 5/10/15 min chips."
   },
   "alarmSettingsShortDistanceWarning": "{vehicle, select, train{Tàu} coach{Xe khách} bus{Xe buýt} other{Xe}} chạy khoảng {speed} km/h: báo ở {distance} chỉ còn khoảng {lead} để xuống. Nên chọn Thời gian hoặc Thông minh.",
   "@alarmSettingsShortDistanceWarning": {
@@ -1359,7 +1363,7 @@
   },
   "alarmSettingsSummarySmart": "còn khoảng {minutes} phút (tự tính)",
   "@alarmSettingsSummarySmart": {
-    "description": "Screen 3 summary value, smart mode.",
+    "description": "Screen 3 summary value, smart mode. minutes = the chosen chip (5/10/15).",
     "placeholders": {
       "minutes": {
         "type": "int"
@@ -2527,9 +2531,14 @@
       }
     }
   },
-  "settingsTripModeSmart": "Thông minh",
-  "@settingsTripModeSmart": {
-    "description": "Screen 12: default mode smart."
+  "settingsTripModeSmartMinutes": "Thông minh · {minutes} phút",
+  "@settingsTripModeSmartMinutes": {
+    "description": "Screen 12: default mode smart with its minutes (5/10/15).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
   "settingsSnoozeValue": "{count} lần · sau {interval}",
   "@settingsSnoozeValue": {

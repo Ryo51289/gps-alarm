@@ -33,7 +33,8 @@ String _line(AlarmSettingsParams p) => [
   p.maxSnoozes,
 ].join(',');
 
-const String _defaults = '240,55,60,20,60,600,1800,5,3000,300,5,15,60,1';
+// T46: smartTargetS default 600 -> 300.
+const String _defaults = '240,55,60,20,60,300,1800,5,3000,300,5,15,60,1';
 
 /// [_defaults] with the given values replaced.
 String _e({
@@ -42,7 +43,7 @@ String _e({
   int coach = 60,
   int bus = 20,
   int unknown = 60,
-  int smart = 600,
+  int smart = 300,
   int lead = 1800,
   int factor = 5,
   int minDist = 3000,
@@ -323,7 +324,7 @@ void main() {
         ('expectedSpeedKmhCoach', 2, 5, 150, 60),
         ('expectedSpeedKmhBus', 3, 5, 150, 20),
         ('expectedSpeedKmhUnknown', 4, 5, 150, 60),
-        ('smartTargetS', 5, 300, 1200, 600),
+        ('smartTargetS', 5, 300, 1200, 300),
         ('preAlertLeadS', 6, 600, 3600, 1800),
         ('preAlertDistanceFactor', 7, 2, 10, 5),
         ('preAlertMinDistanceM', 8, 1000, 10000, 3000),

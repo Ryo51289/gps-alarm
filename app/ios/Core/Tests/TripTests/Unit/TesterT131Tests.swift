@@ -101,8 +101,9 @@ struct TesterT131Tests {
     static func lostDoze(_ config: TripConfig, eta0: Double, ground: Double, closing: Double, slow: Bool, _ tag: String) -> DozeRun? {
         let d = (eta0 - 20.0) * closing
         // T10.6 §6: U107 loses GPS >= gpsLostLongS before the alarm and checks the A10 pre-alert rule, so W is off (U120 d: W on).
+        // T46: SMART keeps the 10 min target the U107 numbers were derived with (slowDistM 2 500 m).
         let st = TesterT13Tests.t12TrackingState(config, d: d, ground: ground, closing: closing, slow: slow,
-                                                 p: KW.params(#"{"gpsLostLongS": 0}"#))
+                                                 p: KW.params(#"{"gpsLostLongS": 0, "smartTargetS": 600}"#))
         var e = TesterT13Tests.t12Driver(st)
         let lost = e.feed(.tick(atMs: lostAtMs(st)))
         guard !lost.events.compactMap(\.asGpsLost).isEmpty else {
@@ -283,7 +284,7 @@ struct TesterT131Tests {
                 case .distance: d = 500.0 + c * x
                 case .time: d = (600.0 - 20.0 + x) * c
                 case .smart:
-                    let a = 1000.0 + c * x, b = (600.0 - 20.0 + x) * c
+                    let a = 1000.0 + c * x, b = (300.0 - 20.0 + x) * c  // T46: default smartTargetS 300
                     d = a > b ? a : b
                 }
                 var e = TesterT13Tests.t12Driver(TesterT13Tests.t12TrackingState(config, d: d, ground: g, closing: c))

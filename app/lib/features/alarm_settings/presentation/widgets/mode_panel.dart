@@ -5,7 +5,6 @@ import 'package:napstop/core/preferences/trip_settings.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/features/alarm_settings/domain/alarm_settings_hints.dart';
 import 'package:napstop/features/alarm_settings/domain/alarm_settings_params.dart';
-import 'package:napstop/features/alarm_settings/domain/pre_alert_hint.dart';
 import 'package:napstop/features/alarm_settings/presentation/alarm_settings_strings.dart';
 import 'package:napstop/features/alarm_settings/presentation/widgets/equal_chip_row.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
@@ -18,6 +17,7 @@ class ModePanel extends StatelessWidget {
     required this.shortDistance,
     required this.onDistanceChanged,
     required this.onTimeChanged,
+    required this.onSmartTargetChanged,
     super.key,
   });
 
@@ -28,6 +28,9 @@ class ModePanel extends StatelessWidget {
   final ShortDistanceInfo? shortDistance;
   final ValueChanged<int> onDistanceChanged;
   final ValueChanged<int> onTimeChanged;
+
+  /// Minutes, one of [kSmartTargetChipsMin] (T46).
+  final ValueChanged<int> onSmartTargetChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +51,8 @@ class ModePanel extends StatelessWidget {
           onChanged: onTimeChanged,
         ),
         AlarmModeMsg.smart => _SmartPanel(
-          minutes: minutesOf(params.smartTargetS),
+          minutes: settings.smartTargetMin,
+          onChanged: onSmartTargetChanged,
         ),
       },
     );
@@ -163,9 +167,11 @@ class _TimePanel extends StatelessWidget {
 }
 
 class _SmartPanel extends StatelessWidget {
-  const new({required this.minutes});
+  const new({required this.minutes, required this.onChanged});
 
+  /// The chosen chip (T46).
   final int minutes;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +195,38 @@ class _SmartPanel extends StatelessWidget {
           textAlign: TextAlign.center,
           style: text.bodyMedium!.copyWith(
             color: context.napColors.textSecondary,
+          ),
+        ),
+        // The label is read as the group label below.
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.only(top: NapSpace.s6),
+            child: Text(
+              l.alarmSettingsSmartTargetLabel,
+              textAlign: TextAlign.center,
+              style: text.labelMedium!.copyWith(
+                color: context.napColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          container: true,
+          label: l.alarmSettingsSmartTargetLabel,
+          child: EqualChipRow(
+            labels: [for (final m in kSmartTargetChipsMin) l.commonMinutes(m)],
+            chipBuilder: (i) {
+              final m = kSmartTargetChipsMin[i];
+              return NapChip(
+                label: l.commonMinutes(m),
+                selected: m == minutes,
+                onTap: () {
+                  if (m != minutes) {
+                    onChanged(m);
+                  }
+                },
+              );
+            },
           ),
         ),
       ],

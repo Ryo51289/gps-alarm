@@ -94,7 +94,7 @@ class EngineParamsFactoryTest {
             maxSpeedSampleGapS I 900 60 3600|speedSampleMaxAccM D 50 10 200|routeFactorPrior D 1.2 1 2|routeFactorMin D 1 1 1.5|routeFactorMax D 2 1.2 4
             expectedSpeedKmhTrain I 55 5 150|expectedSpeedKmhCoach I 60 5 150|expectedSpeedKmhBus I 20 5 150|expectedSpeedKmhUnknown I 60 5 150
             etaStopPenaltyS I 20 0 120|minSpeedForEtaMps D 0.5 0.1 3|etaUncertaintyFrac D 0.1 0 0.5|distanceModeFactor D 1 1 1.5
-            smartTargetS I 600 300 1200|smartFloorM I 1000 500 3000|smartSlowSpeedKmh I 15 5 30|smartSlowHysteresisKmh I 2 0 10
+            smartTargetS I 300 300 1200|smartFloorM I 1000 500 3000|smartSlowSpeedKmh I 15 5 30|smartSlowHysteresisKmh I 2 0 10
             shortDistanceWarnS I 240 60 600|preAlertLeadS I 1800 600 3600|preAlertDistanceFactor I 5 2 10|preAlertMinDistanceM I 3000 1000 10000
             preAlertMinGapS I 300 0 900|gpsLostMinS I 60 20 300|gpsLostIntervalFactor I 3 2 5|gpsLostAlarmEtaS I 1200 300 3600
             acquireTimeoutS I 120 30 600|lostErrFrac D 0.25 0 1|lostSpeedGuardUpdates I 2 0 5|gpsLostLongS I 1800 0 21600|gpsLostLongHintFactor D 1 0 2
@@ -151,5 +151,16 @@ class EngineParamsFactoryTest {
         // No cross-field group: each key is accepted alone, whatever the others are.
         val q = EngineParamsFactory.parseOverrides("{\"gpsLostLongS\": 0, \"gpsLostLongHintFactor\": 0, \"passedClosestSlowRiseM\": 0}")
         assertTrue(q.rejected.isEmpty())
+    }
+
+    @Test
+    fun `T46-K01 to K03 smartTargetS default 300, duplicate key keeps the last, range 300 to 1200`() {
+        assertEquals(300, EngineParamsFactory.fromOverrides(null).smartTargetS)
+        assertEquals(300, def.smartTargetS)
+        val appended = EngineParamsFactory.fromOverrides("{\"preAlertLeadS\":2400,\"smartTargetS\":900,\"smartTargetS\":600}")
+        assertEquals(600, appended.smartTargetS)
+        assertEquals(2400, appended.preAlertLeadS)
+        assertEquals(300, EngineParamsFactory.fromOverrides("{\"smartTargetS\":300}").smartTargetS)
+        parse("{\"smartTargetS\":299}").let { assertEquals(300, it.params.smartTargetS); assertEquals(listOf("smartTargetS"), it.rejected) }
     }
 }

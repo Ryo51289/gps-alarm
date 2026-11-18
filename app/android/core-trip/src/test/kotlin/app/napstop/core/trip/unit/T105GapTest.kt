@@ -36,6 +36,7 @@ import app.napstop.core.trip.support.LatLng
 import app.napstop.core.trip.support.S
 import app.napstop.core.trip.support.TestGeo
 import app.napstop.core.trip.support.cfg
+import app.napstop.core.trip.support.params
 import app.napstop.core.trip.support.trackingState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -106,10 +107,15 @@ class T105GapTest {
     // ================================================================ U114 (T10.5 round 3b)
 
     /** The tester's repro builder (TesterT122Test `T122 b repro`): GPS lost since n − [gapS] s, DR still 11.8 km out at 10 m/s. */
-    private fun reproState(config: TripConfig = cfg(AlarmMode.DISTANCE, thr = 1000), east: Double = 0.0, gapS: Int = 1_761): EngineState {
+    private fun reproState(
+        config: TripConfig = cfg(AlarmMode.DISTANCE, thr = 1000),
+        east: Double = 0.0,
+        gapS: Int = 1_761,
+        p: EngineParams = EngineParams(),
+    ): EngineState {
         val dr = 11_800.0 + 10.0 * gapS
         val st = trackingState(
-            config, d = dr, ground = 10.0, closing = 10.0, gps = GpsStatus.LOST, now = n - 1_000, lastFixAt = n - gapS * 1000L,
+            config, p = p, d = dr, ground = 10.0, closing = 10.0, gps = GpsStatus.LOST, now = n - 1_000, lastFixAt = n - gapS * 1000L,
             tier = SamplingTier.DENSE, maxTripS = 14_400, startedAt = n - 3_000_000,
             fallback = FallbackState(n + 29_000, n - 600_000, FallbackStatus.CONFIRMED, n - 599_000, false, true),
         )
@@ -187,7 +193,9 @@ class T105GapTest {
     fun `U114 c d e 300 m beyond rings DISTANCE, TIME and SMART their mode reason, off-route PASSED_CLOSEST once moving away`() {
         assertAlarm(drive(reproState(), away(300.0, 18.0)), AlarmReason.DISTANCE, n, "c")
         assertAlarm(drive(reproState(cfg(AlarmMode.TIME, thrMin = 15)), away(3_100.0, 18.0)), AlarmReason.TIME, n, "d TIME 15")
-        assertAlarm(drive(reproState(cfg(AlarmMode.SMART)), away(3_100.0, 18.0)), AlarmReason.SMART_TIME, n, "d SMART")
+        // T46: pin the old 10 min target (default 5 min would not reach SMART_TIME at 3 100 m).
+        val ten = params("{\"smartTargetS\": 600}")
+        assertAlarm(drive(reproState(cfg(AlarmMode.SMART), p = ten), away(3_100.0, 18.0)), AlarmReason.SMART_TIME, n, "d SMART")
         // (e) the route passes 1 500 m east of the destination.
         val e = drive(reproState(east = 1_500.0), away(4_000.0, 18.0, east = 1_500.0))
         assertTrue(kotlin.math.abs(e.first().state.minD!! - 1_500.0) <= 1.0, "e minD ${e.first().state.minD}")

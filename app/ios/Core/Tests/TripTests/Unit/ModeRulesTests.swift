@@ -46,14 +46,18 @@ struct ModeRulesTests {
         #expect(b.events.alarms.isEmpty)
     }
 
-    @Test("U17 SMART: 60 km/h, etaS 599 → SMART_TIME; smartTargetS 300 + slow 5 km/h, 11 km/h, etaS 400, d 990 → SMART_DISTANCE")
+    @Test("U17 SMART: 60 km/h, default (T46: 300) etaS 299 → SMART_TIME, 301 → none; smartTargetS 600 etaS 599 → SMART_TIME, 601 → none; smartTargetS 300 + slow 5 km/h, 11 km/h, etaS 400, d 990 → SMART_DISTANCE")
     func u17() {
         let v = 60 / 3.6
-        var a = establishedAt(.smart, thr: nil, ground: v, closing: v, d: 579 * v)
-        a.state.slow = false
-        #expect(approx(a.estimate!.etaS, 599, 1e-6))
-        a.tick(Double(a.state.nowMs - a.startMs) / 1000)
-        #expect(a.events.alarms.map(\.reason) == [.smartTime])
+        let ten = #"{"smartTargetS": 600}"#
+        let rows: [(String?, Double, Bool)] = [(nil, 299, true), (nil, 301, false), (ten, 599, true), (ten, 601, false)]
+        for (params, etaS, rings) in rows {
+            var a = establishedAt(.smart, thr: nil, params: params, ground: v, closing: v, d: (etaS - 20) * v)
+            a.state.slow = false
+            #expect(approx(a.estimate!.etaS, etaS, 1e-6))
+            a.tick(Double(a.state.nowMs - a.startMs) / 1000)
+            #expect(a.events.alarms.map(\.reason) == (rings ? [.smartTime] : []), "\(params ?? "default") etaS \(etaS)")
+        }
         let g = 11 / 3.6, k = 380 * g / 990
         var b = establishedAt(.smart, thr: nil, params: #"{"smartTargetS": 300, "smartSlowSpeedKmh": 5}"#, ground: g, closing: g / k, d: 990)
         b.state.slow = false
@@ -62,9 +66,16 @@ struct ModeRulesTests {
         #expect(b.events.alarms.map(\.reason) == [.smartDistance])
     }
 
-    @Test("U18 SMART slow: 12 km/h d 2600 no, 2500 SMART_SLOW_DISTANCE; 16 km/h stays slow; 17.1 leaves; smartFloorM 3000 → slowDistM 3000")
+    @Test("U18 SMART slow: 12 km/h default (T46) d 1300 no, 1250 SMART_SLOW_DISTANCE; smartTargetS 600 d 2600 no, 2500 yes; 16 km/h stays slow; 17.1 leaves; smartFloorM 3000 → slowDistM 3000")
     func u18() {
-        var x = establishedAt(.smart, thr: nil, ground: 12 / 3.6, closing: 12 / 3.6, d: 2600)
+        var y = establishedAt(.smart, thr: nil, ground: 12 / 3.6, closing: 12 / 3.6, d: 1300)
+        y.state.slow = false
+        Estimator.updateSlow(&y.state)
+        #expect(y.state.slow)
+        #expect(ModeRules.modeReason(y.state, y.estimate!) == nil)
+        y.state.dSmooth = 1250
+        #expect(ModeRules.modeReason(y.state, y.estimate!) == .smartSlowDistance)
+        var x = establishedAt(.smart, thr: nil, params: #"{"smartTargetS": 600}"#, ground: 12 / 3.6, closing: 12 / 3.6, d: 2600)
         x.state.slow = false
         Estimator.updateSlow(&x.state)
         #expect(x.state.slow)
@@ -73,7 +84,8 @@ struct ModeRulesTests {
         #expect(ModeRules.modeReason(x.state, x.estimate!) == .smartSlowDistance)
         x.state.ground = 16 / 3.6; Estimator.updateSlow(&x.state); #expect(x.state.slow)
         x.state.ground = 17.1 / 3.6; Estimator.updateSlow(&x.state); #expect(!x.state.slow)
-        #expect(ModeRules.slowDistM(.defaults) == 2500.0)
+        #expect(ModeRules.slowDistM(.defaults) == 1250.0)
+        #expect(ModeRules.slowDistM(EngineDriver.params(#"{"smartTargetS": 600}"#)) == 2500.0)
         #expect(ModeRules.slowDistM(EngineDriver.params(#"{"smartFloorM": 3000, "smartTargetS": 600}"#)) == 3000)
     }
 
@@ -124,11 +136,13 @@ struct PredictedAlarmAtTests {
         #expect(ModeRules.predictedAlarmAt(s, makeE(dNow: 9000, v: 12.5, k: 1), now: n).withBattery == n + 640_000)
         s = Self.state(.time, thr: nil, thrMin: 10)
         #expect(ModeRules.predictedAlarmAt(s, makeE(dNow: 9000, v: 15, k: 1.2), now: n).withBattery == n + 140_000)
-        s = Self.state(.smart, thr: nil); s.slow = false
+        // T46: (c) and (e) pin the old 10 min target to keep their numbers.
+        let ten = #"{"smartTargetS": 600}"#
+        s = Self.state(.smart, thr: nil, params: ten); s.slow = false
         #expect(ModeRules.predictedAlarmAt(s, makeE(dNow: 9000, v: 15, k: 1.2), now: n).withBattery == n + 140_000)
         s = Self.state(.smart, thr: nil, params: #"{"smartTargetS": 300, "smartSlowSpeedKmh": 5}"#); s.slow = false
         #expect(ModeRules.predictedAlarmAt(s, makeE(dNow: 2000, v: 3, k: 1.5), now: n).withBattery == n + 500_000)
-        s = Self.state(.smart, thr: nil); s.slow = true
+        s = Self.state(.smart, thr: nil, params: ten); s.slow = true
         #expect(ModeRules.predictedAlarmAt(s, makeE(dNow: 4000, v: 2, k: 1), now: n).withBattery == n + 750_000)
         // (f) LOST: constant at L + 120 s and L + 180 s.
         var l = establishedAt(.distance, ground: 15, closing: 12.5, d: 30_000)

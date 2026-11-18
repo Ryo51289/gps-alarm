@@ -192,6 +192,43 @@
         {
           "event": "alarm",
           "reason": "SMART_SLOW_DISTANCE",
+          "notBefore": 2975,
+          "notAfter": 3205,
+          "window": {
+            "notBefore": {
+              "anchor": "route<=1550",
+              "offsetS": 0
+            },
+            "notAfter": {
+              "anchor": "route<=950",
+              "offsetS": 0
+            }
+          },
+          "ref": "T10 TR10 (T46, PO 18/11/2026): PRD §4 Thông minh 5 phút, xe chậm (< 15 km/h) báo ở 1,25 km (T10 §4.5); dung sai ±300 m (PRD §1)"
+        }
+      ],
+      "forbid": [
+        "gpsLost",
+        "overshoot"
+      ]
+    },
+    {
+      "id": "smart_10",
+      "status": "final",
+      "testIds": [
+        "TR10"
+      ],
+      "config": {
+        "mode": "smart",
+        "preAlert": true,
+        "params": {
+          "smartTargetS": 600
+        }
+      },
+      "expect": [
+        {
+          "event": "alarm",
+          "reason": "SMART_SLOW_DISTANCE",
           "notBefore": 2450,
           "notAfter": 2695,
           "window": {
@@ -204,7 +241,7 @@
               "offsetS": 0
             }
           },
-          "ref": "T10 TR10: PRD §4 Thông minh, xe chậm (< 15 km/h) báo ở 2,5 km (T10 §4.5); dung sai ±300 m (PRD §1)"
+          "ref": "T46: PRD §4 Thông minh 10 phút (PO 18/11/2026), xe chậm (< 15 km/h) báo ở 2,5 km (T10 §4.5); dung sai ±300 m (PRD §1)"
         }
       ],
       "forbid": [

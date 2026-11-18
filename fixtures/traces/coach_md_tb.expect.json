@@ -229,6 +229,43 @@
         {
           "event": "alarm",
           "reason": "SMART_TIME",
+          "notBefore": 6860,
+          "notAfter": 7070,
+          "window": {
+            "notBefore": {
+              "anchor": "arrival",
+              "offsetS": -450
+            },
+            "notAfter": {
+              "anchor": "arrival",
+              "offsetS": -240
+            }
+          },
+          "ref": "T10.3 Q10 = A (T46, PO 18/11/2026): PRD §4 Thông minh mặc định 5 phút; RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"
+        }
+      ],
+      "forbid": [
+        "gpsLost",
+        "overshoot"
+      ]
+    },
+    {
+      "id": "smart_10",
+      "status": "final",
+      "testIds": [
+        "TR09"
+      ],
+      "config": {
+        "mode": "smart",
+        "preAlert": true,
+        "params": {
+          "smartTargetS": 600
+        }
+      },
+      "expect": [
+        {
+          "event": "alarm",
+          "reason": "SMART_TIME",
           "notBefore": 6410,
           "notAfter": 6770,
           "window": {
@@ -241,7 +278,7 @@
               "offsetS": -540
             }
           },
-          "ref": "T10.3 Q10 = A: PRD §4 Thông minh ~10 phút; RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"
+          "ref": "T46: PRD §4 Thông minh 10 phút (PO 18/11/2026); T10.3 Q10 = A: RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"
         }
       ],
       "forbid": [
@@ -464,24 +501,24 @@
       "expect": [],
       "expectFallback": {
         "asOfT": 5505,
-        "notBefore": 5887,
-        "notAfter": 6710,
+        "notBefore": 6112,
+        "notAfter": 6935,
         "window": {
           "modeAt": {
             "anchor": "arrival",
-            "offsetS": -600
+            "offsetS": -300
           },
-          "modeAtT": 6710,
+          "modeAtT": 7010,
           "killT": 5510,
-          "estimateT": 6590,
+          "estimateT": 6815,
           "asOfStraightM": 17350,
-          "hintEstimateT": 6187,
+          "hintEstimateT": 6412,
           "toleranceS": [
             -300,
             120
           ]
         },
-        "ref": "T10 TR29: S3 K4 #5 (giờ dự phòng theo ETA); T10 review vòng 1 #10"
+        "ref": "T10 TR29 (T46, PO 18/11/2026): S3 K4 #5 (giờ dự phòng theo ETA, Thông minh mặc định 5 phút); T10 review vòng 1 #10"
       },
       "forbid": []
     },

@@ -53,7 +53,17 @@
       "testIds": ["TR09"],
       "config": {"mode": "smart", "preAlert": true},
       "expect": [
-        {"event": "alarm", "reason": "SMART_TIME", "notBefore": {"anchor": "arrival", "offsetS": -900}, "notAfter": {"anchor": "arrival", "offsetS": -540}, "ref": "T10.3 Q10 = A: PRD §4 Thông minh ~10 phút; RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"}
+        {"event": "alarm", "reason": "SMART_TIME", "notBefore": {"anchor": "arrival", "offsetS": -450}, "notAfter": {"anchor": "arrival", "offsetS": -240}, "ref": "T10.3 Q10 = A (T46, PO 18/11/2026): PRD §4 Thông minh mặc định 5 phút; RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"}
+      ],
+      "forbid": ["gpsLost", "overshoot"]
+    },
+    {
+      "id": "smart_10",
+      "status": "final",
+      "testIds": ["TR09"],
+      "config": {"mode": "smart", "preAlert": true, "params": {"smartTargetS": 600}},
+      "expect": [
+        {"event": "alarm", "reason": "SMART_TIME", "notBefore": {"anchor": "arrival", "offsetS": -900}, "notAfter": {"anchor": "arrival", "offsetS": -540}, "ref": "T46: PRD §4 Thông minh 10 phút (PO 18/11/2026); T10.3 Q10 = A: RK3 nên cho sớm tới 1,5 × mốc, không muộn hơn mốc + 1 phút"}
       ],
       "forbid": ["gpsLost", "overshoot"]
     },
@@ -107,7 +117,7 @@
       "testIds": ["TR29"],
       "config": {"mode": "smart", "preAlert": true, "kill": {"anchor": "arrival", "offsetS": -1800}},
       "expect": [],
-      "expectFallback": {"modeAt": {"anchor": "arrival", "offsetS": -600}, "toleranceS": [-300, 120], "ref": "T10 TR29: S3 K4 #5 (giờ dự phòng theo ETA); T10 review vòng 1 #10"},
+      "expectFallback": {"modeAt": {"anchor": "arrival", "offsetS": -300}, "toleranceS": [-300, 120], "ref": "T10 TR29 (T46, PO 18/11/2026): S3 K4 #5 (giờ dự phòng theo ETA, Thông minh mặc định 5 phút); T10 review vòng 1 #10"},
       "forbid": []
     },
     {

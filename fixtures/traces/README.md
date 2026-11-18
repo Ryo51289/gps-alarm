@@ -17,7 +17,7 @@ Nguồn thiết kế: [`docs/specs/T02.md`](../../docs/specs/T02.md) §7 (v1), [
 
 | id | Mô tả | Kịch bản chính | Test T10 |
 |---|---|---|---|
-| `train_hn_dh` | Tàu SE Hà Nội → Đồng Hới (≈ 477 km, ≈ 9,4 h) | 7 lần dừng ga (2–10 phút), không dừng trong 60 phút cuối | TR01, TR02, TR08, TR18, TR22–TR25, TR27, TR28, TR34, TR37 |
+| `train_hn_dh` | Tàu SE Hà Nội → Đồng Hới (≈ 477 km, ≈ 9,4 h) | 7 lần dừng ga (2–10 phút), không dừng trong 60 phút cuối | TR01, TR02, TR08, TR18, TR22–TR25, TR27, TR28, TR34, TR37, TR45 |
 | `train_hn_dh_midgap` | Như `train_hn_dh`, mất GPS 15 phút giữa tuyến | Gap 900 s ở ga Cầu Giát (pha lấy mẫu thưa) | TR15, TR27 |
 | `train_hn_dh_stopgap` | Như `train_hn_dh` tới Đồng Lê (trùng từng mẫu), sau Đồng Lê chạy 45 km/h; mất GPS từ lúc đỗ Đồng Lê | Gap từ `arriveT + 5` của lần đỗ Đồng Lê tới `arrivalT + 60` | TR30, TR27, TR37 |
 | `train_longstop` | Tàu Đồng Lê → Đồng Hới (≈ 78 km, ≈ 79 phút) | Đỗ ga Minh Lệ ≈ 7 phút, kết thúc ≥ 300 s trước mốc báo 15 phút | TR12, TR27, TR37 |
@@ -291,13 +291,13 @@ hintKmh   = {train: 55, coach: 60, bus: 20, unknown: 60}[config.vehicleHint ?? t
 asOfStraightM = floor(khoảng cách chim bay từ vị trí THẬT ở tick asOfT tới đích hiệu dụng, mét)
 hT        = distance: (max(0, asOfStraightM − thresholdM) · 432) ~/ (100 · hintKmh)
             time:     max(0, (asOfStraightM · 432) ~/ (100 · hintKmh) + 20 − 60 · thresholdMin)
-            smart:    max(0, (asOfStraightM · 432) ~/ (100 · hintKmh) + 20 − 600)
+            smart:    max(0, (asOfStraightM · 432) ~/ (100 · hintKmh) + 20 − 300)
 hintEstimateT = asOfT + max(600, hT + 30 − min(3600, max(0, hT − 600) ~/ 4))
 notBefore = clamp(min(estimateT, hintEstimateT) + toleranceS[0], 0, durationS)
 notAfter  = clamp(estimateT + toleranceS[1], 0, durationS)
 ```
 
-`432 = 100 · 3,6 · routeFactorPrior (1,2) / fallbackHintSpeedFactor (1,0)`; `20` = `etaStopPenaltyS`; `600` (smart) = `smartTargetS`.
+`432 = 100 · 3,6 · routeFactorPrior (1,2) / fallbackHintSpeedFactor (1,0)`; `20` = `etaStopPenaltyS`; `300` (smart) = `smartTargetS` (mặc định 5 phút từ T46, PO 18/11/2026; trước là 600).
 Cận dưới lấy min của hai ước lượng vì engine chọn tốc độ lớn hơn giữa EMA và sàn theo loại xe (T10 §4.10, T10.2); cận trên giữ như
 cũ. `asOfStraightM` tính trên vị trí thật, chỉ để truy vết và để `validate` tính lại.
 

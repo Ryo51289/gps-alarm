@@ -56,7 +56,12 @@ class ModeRulesTest {
     @Test
     fun `U17 SMART time branch and floor branch`() {
         val c = cfg(AlarmMode.SMART)
-        assertEquals(AlarmReason.SMART_TIME, modeReason(est(dNow = 9000.0, cvDr = 60 / 3.6 / 1.2, etaS = 599.0), c, false, p))
+        // T46: default smartTargetS 300 (5 min).
+        assertEquals(AlarmReason.SMART_TIME, modeReason(est(dNow = 9000.0, cvDr = 60 / 3.6 / 1.2, etaS = 299.0), c, false, p))
+        assertNull(modeReason(est(dNow = 9000.0, cvDr = 60 / 3.6 / 1.2, etaS = 301.0), c, false, p))
+        val ten = params("{\"smartTargetS\": 600}")
+        assertEquals(AlarmReason.SMART_TIME, modeReason(est(dNow = 9000.0, cvDr = 60 / 3.6 / 1.2, etaS = 599.0), c, false, ten))
+        assertNull(modeReason(est(dNow = 9000.0, cvDr = 60 / 3.6 / 1.2, etaS = 601.0), c, false, ten))
         val q = params("{\"smartTargetS\": 300, \"smartSlowSpeedKmh\": 5}")
         assertEquals(AlarmReason.SMART_DISTANCE, modeReason(est(dNow = 990.0, cvDr = 11 / 3.6 / 1.2, etaS = 400.0), c, false, q))
         assertNull(modeReason(est(dNow = 1010.0, cvDr = 11 / 3.6 / 1.2, etaS = 400.0), c, false, q))
@@ -65,8 +70,12 @@ class ModeRulesTest {
     @Test
     fun `U18 SMART slow branch, hysteresis, slowDistM floor`() {
         val c = cfg(AlarmMode.SMART)
-        assertNull(modeReason(est(2600.0, 3.0, 1000.0), c, true, p))
-        assertEquals(AlarmReason.SMART_SLOW_DISTANCE, modeReason(est(2500.0, 3.0, 1000.0), c, true, p))
+        // T46: default 5 min → slowDistM 1250; 10 min (override 600) → 2500.
+        assertNull(modeReason(est(1300.0, 3.0, 1000.0), c, true, p))
+        assertEquals(AlarmReason.SMART_SLOW_DISTANCE, modeReason(est(1250.0, 3.0, 1000.0), c, true, p))
+        val ten = params("{\"smartTargetS\": 600}")
+        assertNull(modeReason(est(2600.0, 3.0, 1000.0), c, true, ten))
+        assertEquals(AlarmReason.SMART_SLOW_DISTANCE, modeReason(est(2500.0, 3.0, 1000.0), c, true, ten))
         val w = work(trackingState(c, ground = 12 / 3.6, slow = false))
         updateSlow(w, estimateOf(w.toState()))
         assertTrue(w.slow)
@@ -76,7 +85,8 @@ class ModeRulesTest {
         w.ground = 17.1 / 3.6
         updateSlow(w, estimateOf(w.toState()))
         assertFalse(w.slow)
-        assertEquals(2500.0, slowDistM(p))
+        assertEquals(1250.0, slowDistM(p))
+        assertEquals(2500.0, slowDistM(ten))
         assertEquals(3000.0, slowDistM(params("{\"smartFloorM\": 3000, \"smartTargetS\": 600}")))
     }
 

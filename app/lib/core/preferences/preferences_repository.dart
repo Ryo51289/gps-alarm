@@ -20,6 +20,9 @@ abstract final class PreferenceKeys {
   static const String tripAlarmStyle = 'tripDefaults.alarmStyle';
   static const String tripDismiss = 'tripDefaults.dismiss';
 
+  /// T46: Smart mode minutes (5 | 10 | 15).
+  static const String tripSmartMin = 'tripDefaults.smartMin';
+
   /// T28: `system` | `vi` | `en`.
   static const String displayLanguage = 'display.language';
 
@@ -91,6 +94,8 @@ final class PreferencesRepository {
             await _string(PreferenceKeys.tripDismiss),
           ) ??
           d.dismissMethod,
+      smartTargetMin:
+          await _int(PreferenceKeys.tripSmartMin) ?? d.smartTargetMin,
     ).normalized();
   }
 
@@ -133,6 +138,7 @@ final class PreferencesRepository {
     await _kv.setInt(PreferenceKeys.tripPreAlert, s.preAlertEnabled ? 1 : 0);
     await _kv.setString(PreferenceKeys.tripAlarmStyle, s.alarmStyle.name);
     await _kv.setString(PreferenceKeys.tripDismiss, s.dismissMethod.name);
+    await _kv.setInt(PreferenceKeys.tripSmartMin, s.smartTargetMin);
   }
 
   Future<String?> _string(String key) async {

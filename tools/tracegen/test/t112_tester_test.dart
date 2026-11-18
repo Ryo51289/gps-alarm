@@ -499,10 +499,12 @@ void main() {
       expect(a, 7310);
       expect(_obj(f['truth'])['arrivalT'], a);
 
-      // PRD §4 marks: pre-alert 30 min, smart 10 min, time mode 15 min.
+      // PRD §4 marks: pre-alert 30 min, smart 5 min (T46, PO 18/11/2026;
+      // smart_10 keeps 10 min), time mode 15 min.
       // Q10 = A: early bound 1.5 x mark, late bound mark - 60 s.
       const preMark = 30 * 60;
-      const smartMark = 10 * 60;
+      const smartMark = 5 * 60;
+      const smart10Mark = 10 * 60;
       const timeMark = 15 * 60;
       List<Object?> win(_J e) => [e['notBefore'], e['notAfter']];
 
@@ -521,8 +523,16 @@ void main() {
       final smart = _expectList(_caseOf(f, 'smart'))
           .singleWhere((e) => e['reason'] == 'SMART_TIME');
       expect(win(smart), [a - smartMark * 3 ~/ 2, a - (smartMark - 60)]);
-      expect(win(smart), [6410, 6770]);
+      expect(win(smart), [6860, 7070]);
       expect(smart['window'], {
+        'notBefore': {'anchor': 'arrival', 'offsetS': -450},
+        'notAfter': {'anchor': 'arrival', 'offsetS': -240},
+      });
+      final smart10 = _expectList(_caseOf(f, 'smart_10'))
+          .singleWhere((e) => e['reason'] == 'SMART_TIME');
+      expect(win(smart10), [a - smart10Mark * 3 ~/ 2, a - (smart10Mark - 60)]);
+      expect(win(smart10), [6410, 6770]);
+      expect(smart10['window'], {
         'notBefore': {'anchor': 'arrival', 'offsetS': -900},
         'notAfter': {'anchor': 'arrival', 'offsetS': -540},
       });

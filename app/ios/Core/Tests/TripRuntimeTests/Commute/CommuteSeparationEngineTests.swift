@@ -16,7 +16,8 @@ struct CommuteSeparationEngineTests {
     static let reasons: [String: AlarmReason] = [
         "distance 1000": .distance, "distance 3000 x 1.5": .distance,
         "time 5 bus": .time, "time 10 bus": .time, "time 15 bus": .time,
-        "smart bus": .smartTime, "smart train": .smartTime, "smart coach": .smartTime, "smart unknown": .smartTime,
+        "smart bus": .smartTime, "smart bus 10": .smartTime, "smart bus 15": .smartTime,
+        "smart train": .smartTime, "smart train 10": .smartTime, "smart coach": .smartTime, "smart unknown": .smartTime,
         "smart bus slow 25": .smartSlowDistance, "smart bus target 1200": .smartTime,
         "time 10 bus 5 km/h, no ETA": .time,
     ]

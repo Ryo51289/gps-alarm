@@ -82,6 +82,7 @@ class _TripDefaultsScreenState extends ConsumerState<TripDefaultsScreen> {
               shortDistance: null,
               onDistanceChanged: (m) => set(s.copyWith(distanceThresholdM: m)),
               onTimeChanged: (t) => set(s.copyWith(timeThresholdMin: t)),
+              onSmartTargetChanged: (m) => set(s.copyWith(smartTargetMin: m)),
             ),
             const SizedBox(height: NapSpace.s12),
             PreAlertRow(

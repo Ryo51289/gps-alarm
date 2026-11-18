@@ -52,10 +52,8 @@ void main() {
     expect(find.textContaining('Dự kiến tới lúc '), findsOneWidget);
     expect(find.text('58 km/h'), findsOneWidget);
     expect(find.textContaining('Dự kiến báo lúc '), findsOneWidget);
-    expect(
-      find.text('Sẽ báo khi còn khoảng 10 phút (tự tính)'),
-      findsOneWidget,
-    );
+    // T46: no smartTargetS in the trip JSON -> engine default 5 minutes.
+    expect(find.text('Sẽ báo khi còn khoảng 5 phút (tự tính)'), findsOneWidget);
     expect(find.text('GPS tốt'), findsOneWidget);
     expect(find.text('±8 m'), findsOneWidget);
     expect(find.text('Pin 80%'), findsOneWidget);

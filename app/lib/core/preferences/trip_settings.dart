@@ -33,6 +33,24 @@ int normalizeTimeMin(int t) {
   return best;
 }
 
+/// Smart mode wake-up chips of screen 3, minutes (PRD §4, T46).
+const List<int> kSmartTargetChipsMin = [5, 10, 15];
+
+/// PO 18/11/2026: 5 minutes for every user (T46 D5).
+const int kDefaultSmartTargetMin = 5;
+
+/// The nearest chip of [kSmartTargetChipsMin]; a tie picks the larger chip
+/// (earlier alarm, the safe side) — same rule as [normalizeTimeMin].
+int normalizeSmartTargetMin(int m) {
+  var best = kSmartTargetChipsMin.first;
+  for (final chip in kSmartTargetChipsMin) {
+    if ((chip - m).abs() <= (best - m).abs()) {
+      best = chip;
+    }
+  }
+  return best;
+}
+
 /// Choices for one trip. Both thresholds are kept, so switching mode keeps
 /// them.
 @immutable
@@ -44,6 +62,7 @@ final class TripSettings {
     required this.preAlertEnabled,
     required this.alarmStyle,
     required this.dismissMethod,
+    this.smartTargetMin = kDefaultSmartTargetMin,
   });
 
   final AlarmModeMsg mode;
@@ -57,8 +76,12 @@ final class TripSettings {
   final AlarmStyle alarmStyle;
   final DismissMethodMsg dismissMethod;
 
+  /// One of [kSmartTargetChipsMin] after [normalized]. Used only in smart
+  /// mode (T46).
+  final int smartTargetMin;
+
   /// T10 §2.1 + PRD §4: smart, 1 km, 15 min, pre-alert on; sound + vibrate,
-  /// swipe.
+  /// swipe, smart 5 min (T46).
   static const TripSettings defaults = TripSettings(
     mode: AlarmModeMsg.smart,
     distanceThresholdM: 1000,
@@ -71,10 +94,12 @@ final class TripSettings {
   TripSettings normalized() => copyWith(
     distanceThresholdM: normalizeDistanceM(distanceThresholdM),
     timeThresholdMin: normalizeTimeMin(timeThresholdMin),
+    smartTargetMin: normalizeSmartTargetMin(smartTargetMin),
   );
 
   /// The mode and thresholds of [choice] on top of these settings (restart
-  /// of a recent trip, T22), normalized.
+  /// of a recent trip, T22), normalized. Keeps [smartTargetMin]:
+  /// [TripAlarmChoice] has no smart minutes (T46 §2.4).
   TripSettings withChoice(TripAlarmChoice choice) => copyWith(
     mode: choice.mode,
     distanceThresholdM: choice.distanceThresholdM,
@@ -98,6 +123,7 @@ final class TripSettings {
     bool? preAlertEnabled,
     AlarmStyle? alarmStyle,
     DismissMethodMsg? dismissMethod,
+    int? smartTargetMin,
   }) => TripSettings(
     mode: mode ?? this.mode,
     distanceThresholdM: distanceThresholdM ?? this.distanceThresholdM,
@@ -105,6 +131,7 @@ final class TripSettings {
     preAlertEnabled: preAlertEnabled ?? this.preAlertEnabled,
     alarmStyle: alarmStyle ?? this.alarmStyle,
     dismissMethod: dismissMethod ?? this.dismissMethod,
+    smartTargetMin: smartTargetMin ?? this.smartTargetMin,
   );
 
   @override
@@ -115,7 +142,8 @@ final class TripSettings {
       other.timeThresholdMin == timeThresholdMin &&
       other.preAlertEnabled == preAlertEnabled &&
       other.alarmStyle == alarmStyle &&
-      other.dismissMethod == dismissMethod;
+      other.dismissMethod == dismissMethod &&
+      other.smartTargetMin == smartTargetMin;
 
   @override
   int get hashCode => Object.hash(
@@ -125,10 +153,12 @@ final class TripSettings {
     preAlertEnabled,
     alarmStyle,
     dismissMethod,
+    smartTargetMin,
   );
 
   @override
   String toString() =>
       'TripSettings(${mode.name}, $distanceThresholdM, $timeThresholdMin, '
-      '$preAlertEnabled, ${alarmStyle.name}, ${dismissMethod.name})';
+      '$preAlertEnabled, ${alarmStyle.name}, ${dismissMethod.name}, '
+      '${smartTargetMin}m)';
 }

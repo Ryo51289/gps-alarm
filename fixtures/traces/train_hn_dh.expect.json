@@ -265,6 +265,43 @@
         {
           "event": "alarm",
           "reason": "SMART_TIME",
+          "notBefore": 33430,
+          "notAfter": 33550,
+          "window": {
+            "notBefore": {
+              "anchor": "arrival",
+              "offsetS": -360
+            },
+            "notAfter": {
+              "anchor": "arrival",
+              "offsetS": -240
+            }
+          },
+          "ref": "T10 TR08 (T46, PO 18/11/2026): PRD §4 Thông minh, mặc định còn 5 phút (T10 §4.5); dung sai ±1 phút (PRD §1)"
+        }
+      ],
+      "forbid": [
+        "gpsLost",
+        "overshoot"
+      ]
+    },
+    {
+      "id": "smart_10",
+      "status": "final",
+      "testIds": [
+        "TR45"
+      ],
+      "config": {
+        "mode": "smart",
+        "preAlert": true,
+        "params": {
+          "smartTargetS": 600
+        }
+      },
+      "expect": [
+        {
+          "event": "alarm",
+          "reason": "SMART_TIME",
           "notBefore": 33130,
           "notAfter": 33250,
           "window": {
@@ -277,7 +314,44 @@
               "offsetS": -540
             }
           },
-          "ref": "T10 TR08: PRD §4 Thông minh, nhánh thời gian còn 10 phút (T10 §4.5); dung sai ±1 phút (PRD §1)"
+          "ref": "T46: PRD §4 Thông minh 10 phút (PO 18/11/2026); dung sai ±1 phút (PRD §1)"
+        }
+      ],
+      "forbid": [
+        "gpsLost",
+        "overshoot"
+      ]
+    },
+    {
+      "id": "smart_15",
+      "status": "final",
+      "testIds": [
+        "TR45"
+      ],
+      "config": {
+        "mode": "smart",
+        "preAlert": true,
+        "params": {
+          "smartTargetS": 900
+        }
+      },
+      "expect": [
+        {
+          "event": "alarm",
+          "reason": "SMART_TIME",
+          "notBefore": 32830,
+          "notAfter": 32950,
+          "window": {
+            "notBefore": {
+              "anchor": "arrival",
+              "offsetS": -960
+            },
+            "notAfter": {
+              "anchor": "arrival",
+              "offsetS": -840
+            }
+          },
+          "ref": "T46: PRD §4 Thông minh 15 phút (PO 18/11/2026); dung sai ±1 phút (PRD §1)"
         }
       ],
       "forbid": [

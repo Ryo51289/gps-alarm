@@ -311,7 +311,8 @@ void main() {
         engineParamsJson: '{"v":1}',
       );
       expect(c.vehicleHint, VehicleKindMsg.bus);
-      expect(c.engineParamsJson, '{"v":1}');
+      // T46: a smart trip only appends its minutes; nothing bus-specific.
+      expect(c.engineParamsJson, '{"v":1,"smartTargetS":300}');
     });
   });
 }

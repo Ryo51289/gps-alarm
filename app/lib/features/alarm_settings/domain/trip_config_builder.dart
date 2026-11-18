@@ -12,6 +12,7 @@ import 'package:napstop/core/telemetry/remote_config/engine_params_override.dart
 import 'package:napstop/core/text/kotlin_blank.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
+import 'package:napstop/features/alarm_settings/domain/smart_target.dart';
 
 /// Contract with T16/T17 (T25 §2.5): `volume == 0.0` means vibrate only;
 /// `preferHeadphones` means "Chỉ tai nghe".
@@ -31,8 +32,10 @@ AlarmSettingsMsg buildAlarmSettings(
   dismissMethod: dismiss,
 );
 
-/// Only the threshold of the chosen mode is sent; [engineParamsJson] goes
-/// verbatim (T29 §6). Coordinates are not part of it (T14 D5).
+/// Only the threshold of the chosen mode is sent. [engineParamsJson] is the
+/// Remote Config override (T29 §6); the sent value is
+/// [engineParamsJsonForTrip] (T46 §3): verbatim for distance/time, plus the
+/// Smart minutes for smart. Coordinates are not part of it (T14 D5).
 TripConfigMsg buildTripConfig({
   required String tripId,
   required TripDraft draft,
@@ -52,7 +55,11 @@ TripConfigMsg buildTripConfig({
   preAlertEnabled: settings.preAlertEnabled,
   vehicleHint: draft.vehicleHint,
   alarm: buildAlarmSettings(settings.alarmStyle, settings.dismissMethod, prefs),
-  engineParamsJson: engineParamsJson,
+  engineParamsJson: engineParamsJsonForTrip(
+    mode: settings.mode,
+    smartTargetMin: settings.smartTargetMin,
+    overrideJson: engineParamsJson,
+  ),
 );
 
 final RegExp _tripIdPattern = RegExp(r'^[A-Za-z0-9_-]{1,64}$');

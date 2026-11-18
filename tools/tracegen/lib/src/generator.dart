@@ -510,8 +510,8 @@ const int kFallbackHintNumerator = 432;
 /// `etaStopPenaltyS` default (T10 §5).
 const int kEtaStopPenaltyS = 20;
 
-/// `smartTargetS` default (T10 §5).
-const int kSmartTargetS = 600;
+/// `smartTargetS` default (T10 §5): 300 s = 5 min since T46 (PO 18/11/2026).
+const int kSmartTargetS = 300;
 
 /// `expectedSpeedKmh*` defaults by vehicle hint (T10 §5).
 const Map<String, int> kExpectedSpeedKmh = {

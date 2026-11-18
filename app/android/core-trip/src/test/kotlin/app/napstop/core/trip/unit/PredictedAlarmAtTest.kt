@@ -30,10 +30,12 @@ class PredictedAlarmAtTest {
     fun `U82 a-e mode alarm times`() {
         assertEquals(n + 640_000, pred(AlarmMode.DISTANCE, est(9000.0, 12.5, 740.0)).withBattery)
         assertEquals(n + 140_000, pred(AlarmMode.TIME, est(9000.0, 12.5, 740.0), thrMin = 10).withBattery)
-        assertEquals(n + 140_000, pred(AlarmMode.SMART, est(9000.0, 12.5, 740.0)).withBattery)
+        // T46: (c) and (e) pin the old 10 min target to keep their numbers.
+        val ten = params("{\"smartTargetS\": 600}")
+        assertEquals(n + 140_000, pred(AlarmMode.SMART, est(9000.0, 12.5, 740.0), ten).withBattery)
         val q = params("{\"smartTargetS\": 300, \"smartSlowSpeedKmh\": 5}")
         assertEquals(n + 500_000, pred(AlarmMode.SMART, est(2000.0, 2.0, 1020.0, k = 1.5), q).withBattery)
-        assertEquals(n + 750_000, pred(AlarmMode.SMART, est(4000.0, 2.0, 2000.0), slow = true).withBattery)
+        assertEquals(n + 750_000, pred(AlarmMode.SMART, est(4000.0, 2.0, 2000.0), ten, slow = true).withBattery)
     }
 
     @Test

@@ -47,7 +47,9 @@ void main() {
       for (final MapEntry(key: id, value: j) in fixtures.entries) {
         expect((j['generator']! as _J)['version'], '1.3.0', reason: id);
       }
-      expect(all, hasLength(65));
+      // T46: + train_hn_dh/smart_10, smart_15, coach_md_tb/smart_10,
+      // bus_hn_slow/smart_10.
+      expect(all, hasLength(69));
       for (final MapEntry(:key, :value) in all.entries) {
         expect(value['status'], 'final', reason: key);
       }
@@ -66,17 +68,24 @@ void main() {
       expect(_window(_entry(c, 'alarm', 'TIME')), [a - 960, a - 840]);
     });
 
-    test('coach_md_tb/smart: SMART_TIME [A − 900, A − 540]', () {
-      const md = 'coach_md_tb';
-      final a = truthOf(md)['arrivalT']! as int;
-      final c = _case(fixtures[md]!, 'smart');
-      final e = _entry(c, 'alarm', 'SMART_TIME');
-      expect(_window(e), [a - 900, a - 540]);
-      expect(e['window'], {
-        'notBefore': {'anchor': 'arrival', 'offsetS': -900},
-        'notAfter': {'anchor': 'arrival', 'offsetS': -540},
+    // T46: smart = 5 min by default [A − 450, A − 240]; smart_10 keeps the
+    // old 10 min window [A − 900, A − 540].
+    for (final (caseId, lo, hi) in [
+      ('smart', -450, -240),
+      ('smart_10', -900, -540),
+    ]) {
+      test('coach_md_tb/: SMART_TIME [A , A ]', () {
+        const md = 'coach_md_tb';
+        final a = truthOf(md)['arrivalT']! as int;
+        final c = _case(fixtures[md]!, caseId);
+        final e = _entry(c, 'alarm', 'SMART_TIME');
+        expect(_window(e), [a + lo, a + hi]);
+        expect(e['window'], {
+          'notBefore': {'anchor': 'arrival', 'offsetS': lo},
+          'notAfter': {'anchor': 'arrival', 'offsetS': hi},
+        });
       });
-    });
+    }
 
     test('$off: TR38 and TR27 expect FALLBACK [closest, closest + 80]', () {
       final closestT = (truthOf(off)['closest']! as _J)['t']! as int;

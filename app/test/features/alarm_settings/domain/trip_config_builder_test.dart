@@ -91,12 +91,25 @@ void main() {
     expect(smart.vehicleHint, VehicleKindMsg.train);
     expect(smart.destinationName, 'Ga Đồng Hới');
     expect(smart.preAlertEnabled, isTrue);
-    expect(smart.engineParamsJson, isNull);
+    // T46: smart carries the chosen minutes (default 5).
+    expect(smart.engineParamsJson, '{"smartTargetS":300}');
+    expect(distance.engineParamsJson, isNull);
+    expect(time.engineParamsJson, isNull);
   });
 
   test('U13 engineParamsJson verbatim, explicit vehicle hint kept', () {
     const json = '{"a":60.0}';
-    expect(_config(json: json).engineParamsJson!.codeUnits, json.codeUnits);
+    // T46: verbatim for distance/time only; smart appends its minutes.
+    for (final mode in [AlarmModeMsg.distance, AlarmModeMsg.time]) {
+      expect(
+        _config(mode: mode, json: json).engineParamsJson!.codeUnits,
+        json.codeUnits,
+      );
+    }
+    expect(
+      _config(json: json).engineParamsJson,
+      '{"a":60.0,"smartTargetS":300}',
+    );
     final hinted = _config(
       draft: _draft.copyWith(vehicleHint: VehicleKindMsg.coach),
     );
@@ -230,5 +243,32 @@ void main() {
       VehicleKindMsg.unknown,
       VehicleKindMsg.unknown,
     ]);
+  });
+
+  test('T46-U13 smart 10 min without Remote Config', () {
+    final c = buildTripConfig(
+      tripId: 'trip-1',
+      draft: _draft,
+      settings: TripSettings.defaults.copyWith(smartTargetMin: 10),
+      prefs: _prefs,
+      engineParamsJson: null,
+    );
+    expect(c.engineParamsJson, '{"smartTargetS":600}');
+    expect((c.distanceThresholdM, c.timeThresholdMin), (null, null));
+  });
+
+  test('T46-U14 distance sends Remote Config unchanged', () {
+    const rc = '{"preAlertLeadS":2400, "smartTargetS":900}';
+    final c = buildTripConfig(
+      tripId: 'trip-1',
+      draft: _draft,
+      settings: TripSettings.defaults.copyWith(
+        mode: AlarmModeMsg.distance,
+        smartTargetMin: 15,
+      ),
+      prefs: _prefs,
+      engineParamsJson: rc,
+    );
+    expect(c.engineParamsJson, same(rc));
   });
 }

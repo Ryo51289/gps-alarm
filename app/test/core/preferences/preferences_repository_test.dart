@@ -123,5 +123,40 @@ void main() {
       expect(await repo.loadAlarmPreferences(), alarm);
       expect(await repo.loadTripDefaults(), trip);
     });
+
+    test('T46-U04 no smartMin key: 5 minutes', () async {
+      final repo = PreferencesRepository(FakeKeyValueStore());
+      expect((await repo.loadTripDefaults()).smartTargetMin, 5);
+    });
+
+    test('T46-U05 stored smartMin: normalized; errors give 5', () async {
+      for (final (stored, expected) in [(10, 10), (12, 10), (-1, 5)]) {
+        final repo = PreferencesRepository(
+          FakeKeyValueStore({PreferenceKeys.tripSmartMin: stored}),
+        );
+        expect(
+          (await repo.loadTripDefaults()).smartTargetMin,
+          expected,
+          reason: '$stored',
+        );
+      }
+      final kv = FakeKeyValueStore({PreferenceKeys.tripSmartMin: 15})
+        ..error = StateError('io');
+      expect(
+        (await PreferencesRepository(kv).loadTripDefaults()).smartTargetMin,
+        5,
+      );
+    });
+
+    test('T46-U06 save/load round trip, int key', () async {
+      final kv = FakeKeyValueStore();
+      final repo = PreferencesRepository(kv);
+      await repo.saveTripDefaults(
+        TripSettings.defaults.copyWith(smartTargetMin: 15),
+      );
+      expect(PreferenceKeys.tripSmartMin, 'tripDefaults.smartMin');
+      expect(kv.values['tripDefaults.smartMin'], 15);
+      expect((await repo.loadTripDefaults()).smartTargetMin, 15);
+    });
   });
 }

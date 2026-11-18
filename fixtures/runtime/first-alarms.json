@@ -13,7 +13,7 @@
   },
   {
     "reason": "SMART_TIME",
-    "atMsRel": 33178907,
+    "atMsRel": 33481937,
     "trace": "train_hn_dh",
     "case": "smart"
   },
@@ -31,7 +31,7 @@
   },
   {
     "reason": "SMART_TIME",
-    "atMsRel": 6530000,
+    "atMsRel": 6988303,
     "trace": "coach_md_tb",
     "case": "smart"
   },

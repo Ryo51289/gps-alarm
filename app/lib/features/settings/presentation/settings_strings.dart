@@ -34,9 +34,9 @@ extension SettingsStrings on AppLocalizations {
     AppLanguage.system => settingsLanguageSystem,
   };
 
-  /// "Thông minh", "Khoảng cách · 1 km", "Thời gian · 15 phút".
+  /// "Thông minh · 5 phút", "Khoảng cách · 1 km", "Thời gian · 15 phút".
   String tripDefaultsSummary(TripSettings s) => switch (s.mode) {
-    AlarmModeMsg.smart => settingsTripModeSmart,
+    AlarmModeMsg.smart => settingsTripModeSmartMinutes(s.smartTargetMin),
     AlarmModeMsg.distance => settingsTripModeDistance(
       distance(s.distanceThresholdM),
     ),

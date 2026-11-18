@@ -125,9 +125,10 @@ struct T105GapTests {
     // MARK: - U114 (T10.5 round 3b) builders
 
     /// The tester's repro builder (TesterT122Test `T122 b repro`): GPS lost since n − gapS s, DR still 11.8 km out at 10 m/s.
-    static func reproState(_ config: TripConfig = KW.cfg(.distance, thr: 1000), east: Double = 0.0, gapS: Int = 1_761) -> EngineState {
+    static func reproState(_ config: TripConfig = KW.cfg(.distance, thr: 1000), east: Double = 0.0, gapS: Int = 1_761,
+                           p: EngineParams = .defaults) -> EngineState {
         let dr = 11_800.0 + 10.0 * Double(gapS)
-        let st = KW.trackingState(config, now: n - 1_000, startedAt: n - 3_000_000, d: dr, ground: 10.0, closing: 10.0, gps: .lost,
+        let st = KW.trackingState(config, p: p, now: n - 1_000, startedAt: n - 3_000_000, d: dr, ground: 10.0, closing: 10.0, gps: .lost,
                                   lastFixAt: n - Int64(gapS) * 1000, tier: .dense, maxTripS: 14_400,
                                   fallback: FallbackState(targetAtMs: n + 29_000, emittedAtMs: n - 600_000, status: .confirmed,
                                                           confirmedAtMs: n - 599_000, resync: false, near: true))
@@ -222,7 +223,9 @@ struct T105GapTests {
         let n = Self.n
         Self.assertAlarm(Self.drive(Self.reproState(), Self.away(300.0, 18.0)), .distance, n, "c")
         Self.assertAlarm(Self.drive(Self.reproState(KW.cfg(.time, thrMin: 15)), Self.away(3_100.0, 18.0)), .time, n, "d TIME 15")
-        Self.assertAlarm(Self.drive(Self.reproState(KW.cfg(.smart)), Self.away(3_100.0, 18.0)), .smartTime, n, "d SMART")
+        // T46: pin the old 10 min target (default 5 min would not reach SMART_TIME at 3 100 m).
+        let ten = EngineDriver.params(#"{"smartTargetS": 600}"#)
+        Self.assertAlarm(Self.drive(Self.reproState(KW.cfg(.smart), p: ten), Self.away(3_100.0, 18.0)), .smartTime, n, "d SMART")
         // (e) the route passes 1 500 m east of the destination.
         let e = Self.drive(Self.reproState(east: 1_500.0), Self.away(4_000.0, 18.0, east: 1_500.0))
         #expect((try #require(e.first?.state.minD) - 1_500.0).magnitude <= 1.0)

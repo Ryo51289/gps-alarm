@@ -100,7 +100,11 @@ void main() {
         expect(call.config.mode, mode);
         expect(call.config.distanceThresholdM, distance);
         expect(call.config.timeThresholdMin, time);
-        expect(call.config.engineParamsJson, '{"x":1}');
+        // T46: smart appends the chosen minutes (default 5).
+        expect(
+          call.config.engineParamsJson,
+          mode == AlarmModeMsg.smart ? '{"x":1,"smartTargetS":300}' : '{"x":1}',
+        );
         expect(call.destLat, kGaDongHoi.lat);
         expect(call.destLng, kGaDongHoi.lng);
         expect(call.simulation, isNull);
@@ -129,6 +133,26 @@ void main() {
         expect(s.reporter.blockedEvents, isEmpty);
       });
     }
+
+    test(
+      'T46-U15 smart 15 min appends to Remote Config, paramsId kept',
+      () async {
+        final s = _Setup();
+        final outcome = await s.start(
+          settings: TripSettings.defaults.copyWith(smartTargetMin: 15),
+          params: const EngineParamsOverride(
+            json: '{"snoozeS":120}',
+            id: 'abcd1234',
+          ),
+        );
+        expect(outcome, isA<StartSucceeded>());
+        expect(
+          s.bridge.startTripCalls.single.config.engineParamsJson,
+          '{"snoozeS":120,"smartTargetS":900}',
+        );
+        expect(s.reporter.startedFacts.single.paramsId, 'abcd1234');
+      },
+    );
 
     test('simulation is passed through and marks the row', () async {
       final s = _Setup();

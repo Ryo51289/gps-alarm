@@ -109,9 +109,9 @@ void main() {
         // TR28: m = A−900 = 32890, early = (32890−31390−600)~/4 = 225,
         // E = 32890+30−225 = 32695.
         ('train_hn_dh', 'time_15_kill', 31390, 32890, 31385, 32695),
-        // TR29: A 7310, kill A−1800 = 5510, m = A−600 = 6710,
-        // early = (6710−5510−600)~/4 = 150, E = 6590.
-        ('coach_md_tb', 'smart_kill', 5510, 6710, 5505, 6590),
+        // TR29 (T46: smart 5 min): A 7310, kill A−1800 = 5510, m = A−300 =
+        // 7010, early = (7010−5510−600)~/4 = 225, E = 6815.
+        ('coach_md_tb', 'smart_kill', 5510, 7010, 5505, 6815),
         // TR35: A 2425, kill A−600 = 1825, m = s≤1000 = 2340,
         // early = max(0, 2340−1825−600) = 0, E = 2370.
         (
@@ -152,7 +152,7 @@ void main() {
           expect(fb.hintEstimateT, lessThan(e), reason: '$id/$caseId');
           expect(
             [f['notBefore'], f['notAfter']],
-            [fb.hintEstimateT - 300, 6710],
+            [fb.hintEstimateT - 300, e + 120],
             reason: '$id/$caseId',
           );
         } else {
@@ -240,9 +240,20 @@ void main() {
           2110,
           2225,
         ),
+        // T46: smart 5 min, slowDistM 1250 ± 300; smart_10 keeps 2500 ± 300.
         (
           'bus_hn_slow',
           'smart',
+          'alarm',
+          'SMART_SLOW_DISTANCE',
+          1550,
+          950,
+          2975,
+          3205,
+        ),
+        (
+          'bus_hn_slow',
+          'smart_10',
           'alarm',
           'SMART_SLOW_DISTANCE',
           2800,

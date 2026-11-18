@@ -29,7 +29,7 @@ public struct EngineParams: Sendable, Equatable {
     public internal(set) var minSpeedForEtaMps: Double = 0.5
     public internal(set) var etaUncertaintyFrac: Double = 0.1
     public internal(set) var distanceModeFactor: Double = 1.0
-    public internal(set) var smartTargetS: Int = 600
+    public internal(set) var smartTargetS: Int = 300
     public internal(set) var smartFloorM: Int = 1000
     public internal(set) var smartSlowSpeedKmh: Int = 15
     public internal(set) var smartSlowHysteresisKmh: Int = 2
@@ -325,7 +325,7 @@ enum ParamTable {
         ParamSpec(name: "minSpeedForEtaMps", kind: .double, defaultValue: 0.5, min: 0.1, max: 3.0),
         ParamSpec(name: "etaUncertaintyFrac", kind: .double, defaultValue: 0.1, min: 0.0, max: 0.5),
         ParamSpec(name: "distanceModeFactor", kind: .double, defaultValue: 1.0, min: 1.0, max: 1.5),
-        ParamSpec(name: "smartTargetS", kind: .int, defaultValue: 600.0, min: 300.0, max: 1200.0),
+        ParamSpec(name: "smartTargetS", kind: .int, defaultValue: 300.0, min: 300.0, max: 1200.0),
         ParamSpec(name: "smartFloorM", kind: .int, defaultValue: 1000.0, min: 500.0, max: 3000.0),
         ParamSpec(name: "smartSlowSpeedKmh", kind: .int, defaultValue: 15.0, min: 5.0, max: 30.0),
         ParamSpec(name: "smartSlowHysteresisKmh", kind: .int, defaultValue: 2.0, min: 0.0, max: 10.0),

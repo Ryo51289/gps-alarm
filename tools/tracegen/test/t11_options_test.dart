@@ -99,10 +99,11 @@ void main() {
       ]);
     });
     test('(c) smart, coach: the speed floor sets the lower edge', () {
+      // T46: smartTargetS 300 → hT = 1249 + 20 − 300 = 969; 5505 + 907 = 6412.
       expect(estimates(CaseMode.smart, null, 'coach', 6710, 5510, 17355), [
         6590,
-        6187,
-        5887,
+        6412,
+        6112,
         6710,
       ]);
     });

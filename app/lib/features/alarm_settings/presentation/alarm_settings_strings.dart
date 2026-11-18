@@ -72,9 +72,8 @@ extension AlarmSettingsStrings on AppLocalizations {
           distance(s.distanceThresholdM),
         ),
         AlarmModeMsg.time => alarmSettingsSummaryTime(s.timeThresholdMin),
-        AlarmModeMsg.smart => alarmSettingsSummarySmart(
-          minutesOf(p.smartTargetS),
-        ),
+        // The chosen chip, not the Remote Config value (T46 D3).
+        AlarmModeMsg.smart => alarmSettingsSummarySmart(s.smartTargetMin),
       };
 
   String shortDistanceWarning(ShortDistanceInfo info) =>

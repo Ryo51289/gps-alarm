@@ -198,11 +198,28 @@ final Map<String, (List<String>, List<String>)> golden = {
       '! gpsLost,overshoot',
     ],
   ),
+  // T46 (PO 18/11/2026): smart default 5 min; TR45 = the 10 and 15 min choices.
   'train_hn_dh/smart': (
     ['TR08'],
     [
       'S pa',
+      'E alarm/SMART_TIME [arrival-360,arrival-240]',
+      '! gpsLost,overshoot',
+    ],
+  ),
+  'train_hn_dh/smart_10': (
+    ['TR45'],
+    [
+      'S pa params{smartTargetS=600}',
       'E alarm/SMART_TIME [arrival-660,arrival-540]',
+      '! gpsLost,overshoot',
+    ],
+  ),
+  'train_hn_dh/smart_15': (
+    ['TR45'],
+    [
+      'S pa params{smartTargetS=900}',
+      'E alarm/SMART_TIME [arrival-960,arrival-840]',
       '! gpsLost,overshoot',
     ],
   ),
@@ -287,6 +304,14 @@ final Map<String, (List<String>, List<String>)> golden = {
     ['TR09'],
     [
       'S pa',
+      'E alarm/SMART_TIME [arrival-450,arrival-240]',
+      '! gpsLost,overshoot',
+    ],
+  ),
+  'coach_md_tb/smart_10': (
+    ['TR09'],
+    [
+      'S pa params{smartTargetS=600}',
       'E alarm/SMART_TIME [arrival-900,arrival-540]',
       '! gpsLost,overshoot',
     ],
@@ -319,7 +344,7 @@ final Map<String, (List<String>, List<String>)> golden = {
   ),
   'coach_md_tb/smart_kill': (
     ['TR29'],
-    ['S pa kill@arrival-1800', 'F arrival-600 tol[-300,120]'],
+    ['S pa kill@arrival-1800', 'F arrival-300 tol[-300,120]'],
   ),
   'coach_md_tb/summary_unknown': (['TR27'], summary('UNKNOWN')),
   'coach_md_tb/distance_1000_killsweep': (['TR37'], killSweepCase()),
@@ -432,6 +457,14 @@ final Map<String, (List<String>, List<String>)> golden = {
     ['TR10'],
     [
       'S pa',
+      'E alarm/SMART_SLOW_DISTANCE [route<=1550,route<=950]',
+      '! gpsLost,overshoot',
+    ],
+  ),
+  'bus_hn_slow/smart_10': (
+    ['TR10'],
+    [
+      'S pa params{smartTargetS=600}',
       'E alarm/SMART_SLOW_DISTANCE [route<=2800,route<=2200]',
       '! gpsLost,overshoot',
     ],
@@ -591,11 +624,11 @@ void main() {
 
   group('TG31 trace coverage (T10 TR ↔ T11 cases)', () {
     test(
-      '17 profiles, 65 cases, exactly the §5.4/§5.5 (+ T11.3 TR40, T11.5 TR44) '
-      'case list',
+      '17 profiles, 69 cases, exactly the §5.4/§5.5 (+ T11.3 TR40, T11.5 TR44, '
+      'T46 smart_10/smart_15) case list',
       () {
         expect(ids, hasLength(17));
-        expect(golden, hasLength(65));
+        expect(golden, hasLength(69));
         expect(cases.keys.toSet(), golden.keys.toSet());
       },
     );
@@ -614,40 +647,40 @@ void main() {
       }
     });
 
-    test(
-      'every TR01–TR35, TR37, TR38, TR40 and TR44 is covered, TR36 has no case',
-      () {
-        final covered = <String, List<String>>{};
-        for (final MapEntry(:key, :value) in cases.entries) {
-          for (final tr in (value['testIds']! as List).cast<String>()) {
-            (covered[tr] ??= []).add(key);
-          }
+    test('every TR01–TR35, TR37, TR38, TR40, TR44 and TR45 is covered, TR36 has no '
+        'case', () {
+      final covered = <String, List<String>>{};
+      for (final MapEntry(:key, :value) in cases.entries) {
+        for (final tr in (value['testIds']! as List).cast<String>()) {
+          (covered[tr] ??= []).add(key);
         }
-        final all = [
-          for (var i = 1; i <= 35; i++) 'TR${i.toString().padLeft(2, '0')}',
-          'TR37',
-          'TR38',
-          'TR40',
-          'TR44',
-        ];
-        expect(covered.keys.toSet(), all.toSet());
-        expect(covered.containsKey('TR36'), isFalse);
-        // Multiplicities fixed by §5.4: TR03, TR04, TR12 have two cases;
-        // TR27 one per profile; TR37 seven (T11.1 §5.8); TR40 three (T11.3:
-        // DISTANCE 1000, TIME 15, SMART); every other TR
-        // exactly one.
-        for (final tr in all) {
-          final n = switch (tr) {
-            'TR03' || 'TR04' || 'TR12' => 2,
-            'TR27' => 17,
-            'TR40' => 3,
-            'TR37' => 7,
-            _ => 1,
-          };
-          expect(covered[tr], hasLength(n), reason: '$tr: ${covered[tr]}');
-        }
-      },
-    );
+      }
+      final all = [
+        for (var i = 1; i <= 35; i++) 'TR${i.toString().padLeft(2, '0')}',
+        'TR37',
+        'TR38',
+        'TR40',
+        'TR44',
+        'TR45',
+      ];
+      expect(covered.keys.toSet(), all.toSet());
+      expect(covered.containsKey('TR36'), isFalse);
+      // Multiplicities fixed by §5.4: TR03, TR04, TR12 have two cases;
+      // TR27 one per profile; TR37 seven (T11.1 §5.8); TR40 three (T11.3:
+      // DISTANCE 1000, TIME 15, SMART); every other TR
+      // exactly one.
+      for (final tr in all) {
+        final n = switch (tr) {
+          // T46: TR09, TR10 + smart_10; TR45 = smart_10 + smart_15.
+          'TR03' || 'TR04' || 'TR12' || 'TR09' || 'TR10' || 'TR45' => 2,
+          'TR27' => 17,
+          'TR40' => 3,
+          'TR37' => 7,
+          _ => 1,
+        };
+        expect(covered[tr], hasLength(n), reason: '$tr: ${covered[tr]}');
+      }
+    });
 
     test('TR27 summary_unknown exists in all 17 profiles', () {
       for (final id in ids) {

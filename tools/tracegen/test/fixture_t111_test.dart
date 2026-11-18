@@ -27,7 +27,8 @@ void main() {
     const rows = [
       ('train_hn_dh', 'distance_1000_kill', 33303, [33003, 33423], false),
       ('train_hn_dh', 'time_15_kill', 32695, [32395, 32815], false),
-      ('coach_md_tb', 'smart_kill', 6590, null, true),
+      // T46: smart default 5 min, modeAt = arrival − 300 (was 6590).
+      ('coach_md_tb', 'smart_kill', 6815, null, true),
       (
         'coach_gb_phuly_overshoot',
         'distance_1000_fallback_silenced',
@@ -77,7 +78,7 @@ void main() {
         if (floorWins) {
           expect(hint, lessThan(e));
           expect(f['notBefore'], hint - 300);
-          expect(f['notAfter'], 6710);
+          expect(f['notAfter'], 6935); // T46 (was 6710)
         } else {
           expect([f['notBefore'], f['notAfter']], window);
         }
@@ -100,7 +101,7 @@ void main() {
     };
 
     // T11.2 RK4: counts and version follow the current state (17 traces,
-    // 65 cases after T11.5; version = pubspec).
+    // 65 cases after T11.5, 69 after T46; version = pubspec).
     test('generator.version equals the pubspec version everywhere', () {
       final pubspec = File('${packageDir.path}/pubspec.yaml')
           .readAsStringSync();
@@ -115,13 +116,16 @@ void main() {
       expect(kGeneratorVersion, version);
     });
 
-    test('65 final cases (T11.5: + TR44), none with samplingModes', () {
-      expect(all, hasLength(65));
-      for (final MapEntry(:key, :value) in all.entries) {
-        expect(value['status'], 'final', reason: key);
-        expect(value.containsKey('samplingModes'), isFalse, reason: key);
-      }
-    });
+    test(
+      '69 final cases (T11.5: + TR44, T46: + 4 smart), no samplingModes',
+      () {
+        expect(all, hasLength(69));
+        for (final MapEntry(:key, :value) in all.entries) {
+          expect(value['status'], 'final', reason: key);
+          expect(value.containsKey('samplingModes'), isFalse, reason: key);
+        }
+      },
+    );
 
     test('policyPhaseSweep: true in exactly six cases (T11.5: + TR44)', () {
       expect(

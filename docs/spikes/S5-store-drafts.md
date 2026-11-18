@@ -29,7 +29,7 @@ CÁCH DÙNG
 2. Chọn cách báo:
    • Theo khoảng cách – ví dụ còn 1 km.
    • Theo thời gian – ví dụ còn 15 phút, tính theo tốc độ thực tế của xe.
-   • Thông minh – để bạn có khoảng 10 phút tỉnh ngủ, không bao giờ muộn hơn mốc 1 km.
+   • Thông minh – để bạn có khoảng 5 phút tỉnh ngủ (chọn được 5–15 phút), không bao giờ muộn hơn mốc 1 km.
 3. Bấm "Bắt đầu theo dõi" và ngủ. NapStop theo dõi chuyến đi bằng vị trí của điện thoại và báo thức khi bạn sắp tới.
 
 BÁO THỨC ĐÁNH THỨC ĐƯỢC THẬT
@@ -75,7 +75,7 @@ HOW IT WORKS
 2. Choose how to be woken:
    • By distance – e.g. 1 km before arrival.
    • By time – e.g. 15 minutes before arrival, based on your vehicle's actual speed.
-   • Smart – gives you about 10 minutes to wake up, never later than 1 km out.
+   • Smart – gives you about 5 minutes (5–15, your choice) to wake up, never later than 1 km out.
 3. Tap "Start tracking" and sleep. NapStop tracks your trip using your phone's location and sounds the alarm as you approach.
 
 AN ALARM THAT ACTUALLY WAKES YOU
