@@ -1,0 +1,14 @@
+{
+  "ref": "ci/ios-ipa-t46",
+  "sha": "09a65b49781a2594a8baa947a83dab9222b9a790",
+  "runId": "45102591544",
+  "runUrl": "https://github.com/Ryo51289/gps-alarm/actions/runs/45102591544",
+  "publishedAt": "2026-11-23T03:05:37Z",
+  "jobs": {
+    "plan": "success",
+    "swift-macos": "skipped",
+    "ios-sim": "skipped",
+    "ios-device": "success"
+  },
+  "warnings": 0
+}
