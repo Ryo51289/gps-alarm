@@ -93,7 +93,10 @@ void main() {
       final ids = RegExp('PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);')
           .allMatches(pbxproj)
           .map((m) => m.group(1)!.trim())
+          // T23.6: the Live Activity extension has its own bundle id
+          // (app.napstop.LiveActivity), checked by appex-ci-check.sh A3.
           .where((id) => !id.endsWith('.RunnerTests'))
+          .where((id) => !id.endsWith('.LiveActivity'))
           .toList();
       expect(ids, hasLength(3), reason: 'Debug, Release, Profile');
       expect(ids.toSet(), {plist['BUNDLE_ID']});
