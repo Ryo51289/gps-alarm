@@ -1,0 +1,584 @@
+# NapStop iOS TestFlight (T40.1, ADR-005). Spec: docs/specs/T40.1.md §3.8.
+#
+# Archives a Release build (no diagnostics, no dart-define), checks it, then (mode upload) signs it under the partner
+# team, exports the IPA, checks the signed IPA and uploads it to TestFlight with xcodebuild (no fastlane).
+# How to run (the orchestrator has no gh/token, T01.2 D1):
+#   push ci/tf-dry-<id>, <id> = [A-Za-z0-9._-]+  -> mode dry: no environment, no secret, unsigned archive + every check
+#   push release/testflight                    -> mode upload (internal testers only)
+#   workflow_dispatch from the web, ref main   -> mode upload|dry, internal_only true|false
+# Not ci/ios-*: that prefix belongs to ios-compile.yml (ios-ci-plan.sh fails on unknown kinds).
+# upload runs in the GitHub Environment `testflight` (deployment branches: main, release/testflight) and only for a commit
+# that is already on main. Secrets (names only; values in the Environment, never in the repo or a log):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (App Store Connect team key, App Manager is enough for manual signing)
+#   IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD, IOS_PROFILE_APP_BASE64, IOS_PROFILE_APPEX_BASE64 (manual signing, PO Q1 = B;
+#   without IOS_DIST_P12_BASE64 the build signs automatically and needs an Admin key)
+#   IOS_TEAM_ID (secret, not a variable: variables show in clear in the step log; required for automatic signing,
+#   compared with the profiles for manual signing)
+# Secrets only appear in the `env:` of the steps that need them. The signed IPA and the archive are never uploaded as
+# artifacts; result files are filtered against the secret values before they are published.
+# Build number = github.run_number of this workflow (never rename this file: the counter would restart, R-13); version =
+# pubspec `version:` (0.1.0).
+# Results: git fetch origin ci-results/tf/<branch> && git show FETCH_HEAD:summary.md (own prefix tf/: a dispatch on
+# main must not overwrite ci-results/main of ios-compile.yml)
+#
+# Actions are pinned by SHA like ios-compile.yml. FLUTTER_VERSION must match ios-compile.yml and ci.yml.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'upload = sign and upload to TestFlight; dry = unsigned archive and checks only'
+        type: choice
+        options:
+          - upload
+          - dry
+        default: upload
+      internal_only:
+        description: 'testFlightInternalTestingOnly (internal testers only)'
+        type: boolean
+        default: true
+  push:
+    branches:
+      - 'release/testflight'
+      - 'ci/tf-dry-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+  # T29.2 D6: read by the Package.swift of firebase_analytics (FirebaseAnalyticsCore, no AdSupport). Required.
+  FIREBASE_ANALYTICS_WITHOUT_ADID: 'true'
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      internal_only: ${{ steps.plan.outputs.internal_only }}
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout (scripts only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Pick mode
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_INTERNAL: ${{ inputs.internal_only }}
+        run: |
+          set +e
+          bash .github/scripts/tf-plan.sh "$EVENT_NAME" "$REF_NAME" "$IN_MODE" "$IN_INTERNAL" \
+            >"$RUNNER_TEMP/plan.out" 2>"$RUNNER_TEMP/plan.err"
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.out"
+          cat "$RUNNER_TEMP/plan.err" >&2
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          cat "$RUNNER_TEMP/plan.out" >> "$GITHUB_OUTPUT"
+
+      - name: Result files
+        if: always()
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          d="$RUNNER_TEMP/result/plan"
+          mkdir -p "$d"
+          {
+            echo "## plan"
+            echo
+            echo "- status: $JOB_STATUS (event $EVENT_NAME, ref $REF_NAME)"
+            if [ -s "$RUNNER_TEMP/plan.out" ]; then sed 's/^/- /' "$RUNNER_TEMP/plan.out"; fi
+            if [ -s "$RUNNER_TEMP/plan.err" ]; then sed 's/^::error::/- error: /' "$RUNNER_TEMP/plan.err"; fi
+          } > "$d/summary.md"
+          printf 'start_epoch=%s\nend_epoch=%s\n' "$JOB_START" "$(date -u +%s)" > "$d/timing.env"
+          cat "$d/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload result-plan
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result-plan
+          path: ${{ runner.temp }}/result/plan/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # Unsigned archive and every check that needs no secret (TA12). No environment: no secret can reach this job.
+  dry:
+    name: dry
+    needs: plan
+    if: needs.plan.outputs.mode == 'dry'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Start clock
+        working-directory: .
+        run: echo "JOB_START=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Uploads need Xcode 26+ since 28/04/2026; ci-sim.sh picks the newest 26.x release.
+      - name: Select Xcode 26
+        id: xcode
+        run: bash ios/scripts/ci-sim.sh xcode >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - name: Restore SwiftPM packages of the plugins
+        id: spm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: spm-plugins-${{ runner.os }}-${{ steps.xcode.outputs.id }}-noadid${{ env.FIREBASE_ANALYTICS_WITHOUT_ADID }}-${{ hashFiles('app/pubspec.lock', 'app/ios/**/Package.resolved') }}
+          restore-keys: |
+            spm-plugins-${{ runner.os }}-${{ steps.xcode.outputs.id }}-noadid${{ env.FIREBASE_ANALYTICS_WITHOUT_ADID }}-
+
+      - name: Self-tests
+        run: |
+          bash ../.github/scripts/tf-plan.test.sh
+          bash ios/scripts/release-ci-check.sh --self-test
+          bash ios/scripts/tf-build.sh --self-test
+          bash ios/scripts/firebase-ci-check.sh --self-test
+
+      - name: Preflight
+        run: bash ios/scripts/tf-build.sh preflight dry | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Configure (build number = run number)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bash ios/scripts/tf-build.sh configure "$BUILD_NUMBER" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Archive (unsigned)
+        id: archive
+        run: bash ios/scripts/tf-build.sh archive dry "$RUNNER_TEMP/NapStop.xcarchive" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Save SwiftPM packages of the plugins
+        if: ${{ !cancelled() && steps.spm-cache.outputs.cache-hit != 'true' && steps.archive.outcome != 'skipped' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: ${{ steps.spm-cache.outputs.cache-primary-key }}
+
+      # Text output, not -json (review T01.2 #5). The extension block comes from the project when the scheme lacks it.
+      - name: Release checks (R1-R6)
+        id: release-check
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          s="$RUNNER_TEMP/show-build-settings.txt"
+          xcodebuild -showBuildSettings -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            >"$s" 2>"$RUNNER_TEMP/show-build-settings.err"
+          if ! grep -q 'and target NapStopLiveActivity:$' "$s"; then
+            xcodebuild -showBuildSettings -project ios/Runner.xcodeproj -target NapStopLiveActivity -configuration Release \
+              >>"$s" 2>>"$RUNNER_TEMP/show-build-settings.err"
+          fi
+          bundle="$(sed -nE 's/^NAPSTOP_BUNDLE_ID[[:space:]]*=[[:space:]]*([A-Za-z0-9.-]+)[[:space:]]*$/\1/p' ios/Flutter/AppIdentity.xcconfig)"
+          version="$(sed -nE 's/^version: ([0-9.]+)\+.*/\1/p' pubspec.yaml)"
+          echo "bundle=$bundle version=$version build=$BUILD_NUMBER" > "$RUNNER_TEMP/ids.txt"
+          bash ios/scripts/release-ci-check.sh check "$RUNNER_TEMP/NapStop.xcarchive/Products/Applications/Runner.app" \
+            --bundle "$bundle" --version "$version" --build "$BUILD_NUMBER" --settings "$s" \
+            --generated ios/Flutter/Generated.xcconfig \
+            --icon ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png | tee "$RUNNER_TEMP/release-check.txt"
+
+      - name: Firebase (C1-C4) and appex (LC01) checks
+        id: other-checks
+        if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          app="$RUNNER_TEMP/NapStop.xcarchive/Products/Applications/Runner.app"
+          bundle="$(sed -nE 's/^NAPSTOP_BUNDLE_ID[[:space:]]*=[[:space:]]*([A-Za-z0-9.-]+)[[:space:]]*$/\1/p' ios/Flutter/AppIdentity.xcconfig)"
+          rc=0
+          NAPSTOP_EXPECT_BUNDLE_ID="$bundle" bash ios/scripts/firebase-ci-check.sh check "$app" | tee "$RUNNER_TEMP/firebase-check.txt" || rc=1
+          bash ios/scripts/appex-ci-check.sh check "$app" | tee "$RUNNER_TEMP/appex-check.txt" || rc=1
+          exit "$rc"
+
+      - name: Cleanup
+        if: always()
+        run: bash ios/scripts/tf-build.sh cleanup
+
+      - name: Result files
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          RELEASE_CHECK: ${{ steps.release-check.outcome }}
+          OTHER_CHECKS: ${{ steps.other-checks.outcome }}
+          CACHE_HIT: ${{ steps.spm-cache.outputs.cache-hit }}
+        run: |
+          d="$RUNNER_TEMP/result/dry"
+          mkdir -p "$d"
+          {
+            echo "## dry (unsigned archive, T40.1 TA12)"
+            echo
+            echo "- status: $JOB_STATUS; mode: dry; signing: none"
+            echo "- $(cat "$RUNNER_TEMP/ids.txt" 2>/dev/null || echo 'ids: not read')"
+            echo "- archive: ${ARCHIVE:-not run}; release checks: ${RELEASE_CHECK:-not run}; firebase/appex: ${OTHER_CHECKS:-not run}"
+            echo "- Flutter: $(flutter --version 2>/dev/null | head -n 1); Xcode: $(xcodebuild -version | head -n 1)"
+            echo "- SwiftPM cache: hit=${CACHE_HIT:-false}"
+            echo
+            echo "### Steps"
+            # Workflow commands (::add-mask::<value>, ::warning::) are not results: the D13 filter would drop the summary.
+            grep -v "^::" "$RUNNER_TEMP/steps.txt" 2>/dev/null || echo "- (none)"
+            echo
+            echo "### Release checks"
+            cat "$RUNNER_TEMP/release-check.txt" 2>/dev/null || echo "- not run"
+            echo
+            echo "### Firebase checks"
+            cat "$RUNNER_TEMP/firebase-check.txt" 2>/dev/null || echo "- not run"
+            echo
+            echo "### Appex checks"
+            cat "$RUNNER_TEMP/appex-check.txt" 2>/dev/null || echo "- not run"
+          } > "$d/summary.md"
+          if [ -f "$RUNNER_TEMP/archive.log" ]; then tail -n 400 "$RUNNER_TEMP/archive.log" > "$d/archive.tail.log"; fi
+          if [ -f "$RUNNER_TEMP/show-build-settings.err" ]; then tail -n 40 "$RUNNER_TEMP/show-build-settings.err" > "$d/show-build-settings.err.log"; fi
+          printf 'start_epoch=%s\nend_epoch=%s\n' "$JOB_START" "$(date -u +%s)" > "$d/timing.env"
+          cat "$d/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload result-dry
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result-dry
+          path: ${{ runner.temp }}/result/dry/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # Signed archive, signed IPA checks, upload (TB01). The only job with secrets.
+  testflight:
+    name: testflight
+    needs: plan
+    if: needs.plan.outputs.mode == 'upload'
+    runs-on: macos-latest
+    timeout-minutes: 75
+    environment: testflight
+    steps:
+      - name: Start clock
+        working-directory: .
+        run: echo "JOB_START=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Source guard (commit on main)
+        working-directory: .
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::only a commit already on main is released (push it to main first)"
+            exit 1
+          fi
+          echo "- source guard: ok (commit on main)" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Select Xcode 26
+        id: xcode
+        run: bash ios/scripts/ci-sim.sh xcode >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - name: Restore SwiftPM packages of the plugins
+        id: spm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: spm-plugins-${{ runner.os }}-${{ steps.xcode.outputs.id }}-noadid${{ env.FIREBASE_ANALYTICS_WITHOUT_ADID }}-${{ hashFiles('app/pubspec.lock', 'app/ios/**/Package.resolved') }}
+          restore-keys: |
+            spm-plugins-${{ runner.os }}-${{ steps.xcode.outputs.id }}-noadid${{ env.FIREBASE_ANALYTICS_WITHOUT_ADID }}-
+
+      - name: Self-tests
+        run: |
+          bash ../.github/scripts/tf-plan.test.sh
+          bash ios/scripts/release-ci-check.sh --self-test
+          bash ios/scripts/tf-build.sh --self-test
+          bash ios/scripts/firebase-ci-check.sh --self-test
+
+      - name: Preflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: bash ios/scripts/tf-build.sh preflight upload | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Signing setup
+        id: signing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_APPEX_BASE64: ${{ secrets.IOS_PROFILE_APPEX_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: bash ios/scripts/tf-build.sh signing-setup | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Configure (build number = run number)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bash ios/scripts/tf-build.sh configure "$BUILD_NUMBER" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Archive (signed)
+        id: archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash ios/scripts/tf-build.sh archive upload "$RUNNER_TEMP/NapStop.xcarchive" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      - name: Save SwiftPM packages of the plugins
+        if: ${{ !cancelled() && steps.spm-cache.outputs.cache-hit != 'true' && steps.archive.outcome != 'skipped' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: ${{ steps.spm-cache.outputs.cache-primary-key }}
+
+      - name: Release checks of the archive (R1-R8)
+        id: release-check
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          s="$RUNNER_TEMP/show-build-settings.txt"
+          xcodebuild -showBuildSettings -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            >"$s" 2>"$RUNNER_TEMP/show-build-settings.err"
+          if ! grep -q 'and target NapStopLiveActivity:$' "$s"; then
+            xcodebuild -showBuildSettings -project ios/Runner.xcodeproj -target NapStopLiveActivity -configuration Release \
+              >>"$s" 2>>"$RUNNER_TEMP/show-build-settings.err"
+          fi
+          version="$(sed -nE 's/^version: ([0-9.]+)\+.*/\1/p' pubspec.yaml)"
+          echo "bundle=$NAPSTOP_BUNDLE_ID version=$version build=$BUILD_NUMBER" > "$RUNNER_TEMP/ids.txt"
+          echo "$version" > "$RUNNER_TEMP/version.txt"
+          bash ios/scripts/release-ci-check.sh check "$RUNNER_TEMP/NapStop.xcarchive/Products/Applications/Runner.app" \
+            --bundle "$NAPSTOP_BUNDLE_ID" --version "$version" --build "$BUILD_NUMBER" --settings "$s" \
+            --generated ios/Flutter/Generated.xcconfig \
+            --icon ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png \
+            --signed --team "$NAPSTOP_TEAM_ID" | tee "$RUNNER_TEMP/release-check.txt"
+
+      - name: Firebase (C1-C4) and appex (LC01) checks of the archive
+        id: other-checks
+        if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          app="$RUNNER_TEMP/NapStop.xcarchive/Products/Applications/Runner.app"
+          rc=0
+          NAPSTOP_EXPECT_BUNDLE_ID="$NAPSTOP_BUNDLE_ID" bash ios/scripts/firebase-ci-check.sh check "$app" | tee "$RUNNER_TEMP/firebase-check.txt" || rc=1
+          NAPSTOP_APPEX_SIGNED=1 bash ios/scripts/appex-ci-check.sh check "$app" | tee "$RUNNER_TEMP/appex-check.txt" || rc=1
+          exit "$rc"
+
+      # Export first (signed IPA kept on the runner only), check it, then upload: nothing is uploaded unless every check
+      # above and here is green.
+      - name: Export and check the signed IPA (R1-R9, LC01)
+        id: export
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          NAPSTOP_INTERNAL_ONLY: ${{ needs.plan.outputs.internal_only }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          bash ios/scripts/tf-build.sh export "$RUNNER_TEMP/NapStop.xcarchive" "$RUNNER_TEMP/export" | tee -a "$RUNNER_TEMP/steps.txt"
+          ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -type f)"
+          rm -rf "$RUNNER_TEMP/ipa-x"
+          mkdir -p "$RUNNER_TEMP/ipa-x"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa-x"
+          bash ios/scripts/release-ci-check.sh check "$RUNNER_TEMP/ipa-x/Payload/Runner.app" \
+            --bundle "$NAPSTOP_BUNDLE_ID" --version "$(cat "$RUNNER_TEMP/version.txt")" --build "$BUILD_NUMBER" \
+            --signed --team "$NAPSTOP_TEAM_ID" --ipa "$ipa" | tee "$RUNNER_TEMP/release-check-ipa.txt"
+          NAPSTOP_APPEX_SIGNED=1 bash ios/scripts/appex-ci-check.sh check "$RUNNER_TEMP/ipa-x/Payload/Runner.app" "$ipa" |
+            tee "$RUNNER_TEMP/appex-check-ipa.txt"
+
+      - name: Upload to TestFlight
+        id: upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          NAPSTOP_INTERNAL_ONLY: ${{ needs.plan.outputs.internal_only }}
+        run: bash ios/scripts/tf-build.sh upload "$RUNNER_TEMP/NapStop.xcarchive" | tee -a "$RUNNER_TEMP/steps.txt"
+
+      # Not blocking (T29.2 D5); only for a build that was really uploaded. The tool output stays in
+      # $RUNNER_TEMP/dsym-upload.log (not published).
+      - name: Upload dSYMs to Crashlytics
+        id: dsyms
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          bash ios/scripts/firebase-ci-check.sh upload-dsyms "$RUNNER_TEMP/NapStop.xcarchive" \
+            ios/Runner/GoogleService-Info.plist | tee "$RUNNER_TEMP/dsym.txt"
+
+      - name: Cleanup
+        if: always()
+        run: bash ios/scripts/tf-build.sh cleanup
+
+      - name: Result files
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          INTERNAL_ONLY: ${{ needs.plan.outputs.internal_only }}
+          SIGNING: ${{ steps.signing.outcome }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          RELEASE_CHECK: ${{ steps.release-check.outcome }}
+          OTHER_CHECKS: ${{ steps.other-checks.outcome }}
+          EXPORT: ${{ steps.export.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+          DSYM: ${{ steps.dsyms.outcome }}
+          CACHE_HIT: ${{ steps.spm-cache.outputs.cache-hit }}
+          # Only to filter the result files below; never printed.
+          F_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          F_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          F_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          F_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          d="$RUNNER_TEMP/result/testflight"
+          mkdir -p "$d"
+          {
+            echo "## testflight (T40.1)"
+            echo
+            echo "- status: $JOB_STATUS; mode: upload; signing: ${NAPSTOP_SIGNING_MODE:-not set up} (${SIGNING:-not run}); internal only: $INTERNAL_ONLY"
+            echo "- $(cat "$RUNNER_TEMP/ids.txt" 2>/dev/null || echo 'ids: not read')"
+            echo "- archive: ${ARCHIVE:-not run}; release checks: ${RELEASE_CHECK:-not run}; firebase/appex: ${OTHER_CHECKS:-not run}; export + IPA checks: ${EXPORT:-not run}; upload: ${UPLOAD:-not run}; dSYM: ${DSYM:-not run}"
+            if [ "$UPLOAD" = success ]; then
+              echo "- uploaded: build $BUILD_NUMBER ($(cat "$RUNNER_TEMP/version.txt" 2>/dev/null)); App Store Connect → NapStop → TestFlight (processing takes a few minutes)"
+            fi
+            echo "- Flutter: $(flutter --version 2>/dev/null | head -n 1); Xcode: $(xcodebuild -version | head -n 1)"
+            echo "- SwiftPM cache: hit=${CACHE_HIT:-false}"
+            echo
+            echo "### Steps"
+            # Workflow commands (::add-mask::<value>, ::warning::) are not results: the D13 filter would drop the summary.
+            grep -v "^::" "$RUNNER_TEMP/steps.txt" 2>/dev/null || echo "- (none)"
+            echo
+            echo "### Release checks (archive)"
+            cat "$RUNNER_TEMP/release-check.txt" 2>/dev/null || echo "- not run"
+            echo
+            echo "### Release checks (signed IPA)"
+            cat "$RUNNER_TEMP/release-check-ipa.txt" 2>/dev/null || echo "- not run"
+            echo
+            echo "### Firebase checks"
+            cat "$RUNNER_TEMP/firebase-check.txt" 2>/dev/null || echo "- not run"
+            cat "$RUNNER_TEMP/dsym.txt" 2>/dev/null || true
+            echo
+            echo "### Appex checks"
+            cat "$RUNNER_TEMP/appex-check.txt" "$RUNNER_TEMP/appex-check-ipa.txt" 2>/dev/null || echo "- not run"
+            if [ "$UPLOAD" = failure ] && [ -f "$RUNNER_TEMP/upload.log" ]; then
+              echo
+              echo "### Upload errors (last 20)"
+              echo '```'
+              grep -i 'error' "$RUNNER_TEMP/upload.log" | tail -n 20 || true
+              echo '```'
+            fi
+          } > "$d/summary.md"
+          for log in archive export upload; do
+            if [ -f "$RUNNER_TEMP/$log.log" ]; then tail -n 400 "$RUNNER_TEMP/$log.log" > "$d/$log.tail.log"; fi
+          done
+          printf 'start_epoch=%s\nend_epoch=%s\n' "$JOB_START" "$(date -u +%s)" > "$d/timing.env"
+          # D13: drop any file holding a secret value, the team id or a profile UUID (signing logs name them).
+          dropped=0
+          for v in "$F_ASC_KEY_ID" "$F_ASC_ISSUER_ID" "$F_P12_PASSWORD" "$F_TEAM_ID" "${NAPSTOP_TEAM_ID:-}" \
+            "${NAPSTOP_PROFILE_APP_UUID:-}" "${NAPSTOP_PROFILE_APPEX_UUID:-}"; do
+            [ -n "$v" ] || continue
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              rm -f "$f"
+              dropped=$((dropped + 1))
+              echo "- WARNING: dropped $(basename "$f") (holds a secret or signing id)" >> "$d/filter.txt"
+            done < <(grep -rlF -- "$v" "$d" || true)
+          done
+          echo "- result filter: $dropped file(s) dropped" >> "$d/filter.txt"
+          if [ -f "$d/summary.md" ]; then cat "$d/filter.txt" >> "$d/summary.md"; cat "$d/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload result-testflight
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result-testflight
+          path: ${{ runner.temp }}/result/testflight/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  publish-results:
+    name: publish-results
+    needs: [plan, dry, testflight]
+    if: always() && needs.plan.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes ci-results/<branch> with GITHUB_TOKEN (does not start another workflow run)
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - name: Checkout (scripts only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Download job results
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: result-*
+          path: ${{ runner.temp }}/results
+
+      - name: Publish to ci-results/tf/${{ github.ref_name }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: bash .github/scripts/publish-ci-results.sh "$RUNNER_TEMP/results" "tf/$REF_NAME"

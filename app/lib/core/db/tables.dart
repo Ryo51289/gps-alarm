@@ -1,6 +1,7 @@
-// Schema v1 (T22 §5.2). Changing a table means a new schema version and a
-// migration (see app/README.md "drift"). Times are INTEGER epoch ms UTC, like
-// Pigeon; no DateTimeColumn.
+// Schema v2 (T22 §5.2; T47 §6: saved_places replaced by favorite_routes).
+// Changing a table means a new schema version and a migration (see
+// app/README.md "drift"). Times are INTEGER epoch ms UTC, like Pigeon; no
+// DateTimeColumn.
 import 'package:drift/drift.dart';
 import 'package:napstop/core/db/converters.dart';
 
@@ -58,21 +59,46 @@ class Trips extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// The three saved places of screen 1, one row per slot.
-@DataClassName('SavedPlaceRow')
-class SavedPlaces extends Table {
+/// Favorite routes of screen 1 (T47 §6). Coordinates: never log rows.
+@DataClassName('FavoriteRouteRow')
+@TableIndex(name: 'favorite_routes_position', columns: {#position})
+class FavoriteRoutes extends Table {
   @override
-  String get tableName => 'saved_places';
+  String get tableName => 'favorite_routes';
 
-  /// home | hometown | work.
-  TextColumn get slot => text().map(const SavedPlaceSlotConverter())();
-  TextColumn get name => text().withLength(min: 1, max: 200)();
-  TextColumn get detail => text().nullable()();
-  TextColumn get kind => text().map(const DestinationKindConverter())();
-  RealColumn get lat => real()();
-  RealColumn get lng => real()();
+  TextColumn get id => text().withLength(min: 1, max: 64)();
+
+  /// 0-based display order, dense.
+  IntColumn get position => integer()();
+  TextColumn get label => text().nullable().withLength(min: 1, max: 40)();
+
+  /// home | hometown | work | star.
+  TextColumn get icon => text().map(const FavoriteIconConverter())();
+  TextColumn get destName => text().withLength(min: 1, max: 200)();
+  TextColumn get destDetail => text().nullable()();
+  TextColumn get destKind => text().map(const DestinationKindConverter())();
+  RealColumn get destLat => real()();
+  RealColumn get destLng => real()();
+  TextColumn get vehicleHint =>
+      text().nullable().map(const VehicleKindConverter())();
+
+  // Settings: all null (= trip defaults, T47 D1) or all set; the repository
+  // enforces it.
+  TextColumn get mode => text().nullable().map(const AlarmModeConverter())();
+  IntColumn get distanceThresholdM => integer().nullable()();
+  IntColumn get timeThresholdMin => integer().nullable()();
+  IntColumn get smartTargetMin => integer().nullable()();
+  BoolColumn get preAlertEnabled => boolean().nullable()();
+
+  /// `AlarmStyle.name`; unknown → settings null on read.
+  TextColumn get alarmStyle => text().nullable()();
+
+  /// `DismissMethodMsg.name`; unknown → settings null on read.
+  TextColumn get dismissMethod => text().nullable()();
+  IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
+  IntColumn get lastUsedAt => integer().nullable()();
 
   @override
-  Set<Column<Object>> get primaryKey => {slot};
+  Set<Column<Object>> get primaryKey => {id};
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/features/alarm/domain/route_back.dart';
@@ -34,10 +33,6 @@ abstract final class AppRoutes {
   /// Screen 2 as a picker.
   static const String destinationPick = '/destination?mode=pick';
 
-  /// Screen 2 as a picker for [slot] (T23.7).
-  static String destinationPickFor(SavedPlaceSlot slot) =>
-      '$destinationPick&$kDestinationSlotParam=${slot.name}';
-
   /// Screen 3 (T25); `extra` must be a [TripDraft] or an
   /// `AlarmSettingsArgs` (preset, simulation).
   static const String alarmSettings = '/alarm-settings';
@@ -60,22 +55,29 @@ abstract final class AppRoutes {
 /// confirming pops a [TripDestination] instead of opening screen 3.
 const String kDestinationModePick = 'pick';
 
-/// Query key of `/destination?mode=pick` naming the saved place slot the
-/// pick goes into (T23.7). Value: `SavedPlaceSlot.name`.
-const String kDestinationSlotParam = 'slot';
+/// `extra` of `/destination?mode=pick` naming where the pick is saved (T23.7,
+/// T47 §5): a route name typed by the user, so never in the URL.
+@immutable
+final class DestinationPickTarget {
+  const new(this.saveLabel);
+
+  final String saveLabel;
+
+  @override
+  String toString() => 'DestinationPickTarget()';
+}
 
 extension AppNavigation on BuildContext {
   /// Screen 2, normal flow (ends at screen 3).
   Future<void> openDestinationSearch() => push<void>(AppRoutes.destination);
 
-  /// Screen 2 as a picker; null when the user backs out. With [slot], the
-  /// confirm button reads `Lưu vào <slot>` and Back with a pending choice
-  /// asks first (T23.7).
-  Future<TripDestination?> pickDestination({SavedPlaceSlot? slot}) =>
+  /// Screen 2 as a picker; null when the user backs out. With [saveLabel],
+  /// the confirm button reads `Lưu vào <saveLabel>` and Back with a pending
+  /// choice asks first (T23.7, T47 §5).
+  Future<TripDestination?> pickDestination({String? saveLabel}) =>
       push<TripDestination>(
-        slot == null
-            ? AppRoutes.destinationPick
-            : AppRoutes.destinationPickFor(slot),
+        AppRoutes.destinationPick,
+        extra: saveLabel == null ? null : DestinationPickTarget(saveLabel),
       );
 
   /// Screen 3 prefilled with [draft].
@@ -103,13 +105,14 @@ extension AppNavigation on BuildContext {
   Future<void> openPro() => push<void>(AppRoutes.pro);
 }
 
-/// Opens screen 2 as a picker for [slot]. A seam for widget tests.
+/// Opens screen 2 as a picker saving into [saveLabel]. A seam for widget
+/// tests.
 typedef DestinationPicker = Future<TripDestination?> Function(
   BuildContext context,
-  SavedPlaceSlot slot,
+  String? saveLabel,
 );
 
 final destinationPickerProvider = Provider<DestinationPicker>(
   (ref) =>
-      (context, slot) => context.pickDestination(slot: slot),
+      (context, saveLabel) => context.pickDestination(saveLabel: saveLabel),
 );

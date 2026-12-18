@@ -35,35 +35,39 @@ void main() {
     expect(await store().getInt('done'), 1);
   });
 
-  test('values of the wrong JSON type, null and nested objects read as null',
-      () async {
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(
-      '{"i": 1.5, "s": 3, "n": null, "o": {"a": 1}, "ok": 7, "t": "x"}',
-    );
-    final s = store();
-    expect(await s.getInt('i'), isNull);
-    expect(await s.getString('s'), isNull);
-    expect(await s.getInt('n'), isNull);
-    expect(await s.getString('o'), isNull);
-    expect(await s.getInt('ok'), 7);
-    expect(await s.getString('t'), 'x');
-    // A write keeps the other keys as they are.
-    await s.setInt('new', 2);
-    final again = store();
-    expect(await again.getInt('ok'), 7);
-    expect(await again.getString('t'), 'x');
-    expect(await again.getInt('new'), 2);
-  });
+  test(
+    'values of the wrong JSON type, null and nested objects read as null',
+    () async {
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(
+        '{"i": 1.5, "s": 3, "n": null, "o": {"a": 1}, "ok": 7, "t": "x"}',
+      );
+      final s = store();
+      expect(await s.getInt('i'), isNull);
+      expect(await s.getString('s'), isNull);
+      expect(await s.getInt('n'), isNull);
+      expect(await s.getString('o'), isNull);
+      expect(await s.getInt('ok'), 7);
+      expect(await s.getString('t'), 'x');
+      // A write keeps the other keys as they are.
+      await s.setInt('new', 2);
+      final again = store();
+      expect(await again.getInt('ok'), 7);
+      expect(await again.getString('t'), 'x');
+      expect(await again.getInt('new'), 2);
+    },
+  );
 
-  test('a corrupt file is never thrown at the caller of a write either',
-      () async {
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync('{"done": 1');
-    final s = store();
-    await s.setInt('other', 5);
-    expect(await store().getInt('other'), 5);
-    // The corrupt content is dropped, not merged.
-    expect(await store().getInt('done'), isNull);
-  });
+  test(
+    'a corrupt file is never thrown at the caller of a write either',
+    () async {
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync('{"done": 1');
+      final s = store();
+      await s.setInt('other', 5);
+      expect(await store().getInt('other'), 5);
+      // The corrupt content is dropped, not merged.
+      expect(await store().getInt('done'), isNull);
+    },
+  );
 }

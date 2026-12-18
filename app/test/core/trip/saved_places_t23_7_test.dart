@@ -1,13 +1,14 @@
-// T23.7: changing a filled slot persists for every destination kind and every
-// slot, and survives closing and reopening the database file (app restart).
+// T23.7 (as favorite routes since T47): changing the destination of a route
+// with each icon persists for every destination kind and survives closing
+// and reopening the database file (app restart).
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/core/db/app_database.dart';
-import 'package:napstop/core/trip/data/saved_places_repository.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/data/favorite_routes_repository.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:path/path.dart' as p;
 
@@ -52,63 +53,93 @@ void main() {
   tearDown(() => dir.delete(recursive: true));
 
   AppDatabase open() => AppDatabase(NativeDatabase(file));
+  var ids = 0;
+  DriftFavoriteRoutesRepository repoOf(
+    AppDatabase db, {
+    DateTime Function()? clock,
+  }) => DriftFavoriteRoutesRepository(
+    db,
+    newId: () => 'id${++ids}',
+    clock: clock,
+  );
+  const slots = [FavoriteIcon.home, FavoriteIcon.hometown, FavoriteIcon.work];
 
-  for (final slot in SavedPlaceSlot.values) {
+  for (final slot in slots) {
     for (final kind in DestinationKind.values) {
       test(
         '${slot.name}: change to ${kind.name} persists after reopen',
         () async {
           var now = DateTime.utc(2026, 11, 12, 8);
           var db = open();
-          var repo = DriftSavedPlacesRepository(db, clock: () => now);
-          // A slot that already holds a value (update, not insert).
-          await repo.upsert(slot, kHometown);
-          final emissions = <Map<SavedPlaceSlot, SavedPlace>>[];
+          var repo = repoOf(db, clock: () => now);
+          // A route that already exists (update, not insert).
+          final created = await repo.save(
+            FavoriteRouteInput(icon: slot, destination: kHometown),
+          );
+          final emissions = <List<FavoriteRoute>>[];
           final sub = repo.watchAll().listen(emissions.add);
           await pumpEventQueue();
 
           now = DateTime.utc(2026, 11, 12, 9);
           final next = _byKind[kind]!;
-          await repo.upsert(slot, next);
+          final res = await repo.save(
+            FavoriteRouteInput(icon: slot, destination: next),
+            id: created.id,
+          );
+          expect(res.kind, FavoriteSaveKind.updated);
           await pumpEventQueue();
-          expect(emissions.last[slot]?.destination, next);
+          expect(emissions.last.single.destination, next);
           await sub.cancel();
           await db.close();
 
           db = open();
           addTearDown(db.close);
-          repo = DriftSavedPlacesRepository(db);
-          final saved = await repo.get(slot);
+          repo = repoOf(db);
+          final saved = await repo.byId(created.id);
           expect(saved?.destination, next);
+          expect(saved?.icon, slot);
           expect(saved?.updatedAtMs, now.millisecondsSinceEpoch);
-          expect((await repo.watchAll().first)[slot]?.destination, next);
-          // Other slots untouched.
-          for (final other in SavedPlaceSlot.values.where((s) => s != slot)) {
-            expect(await repo.get(other), isNull);
-          }
+          expect((await repo.watchAll().first).single.destination, next);
         },
       );
     }
   }
 
-  test('all three slots changed in turn, every kind, survive reopen', () async {
-    var db = open();
-    var repo = DriftSavedPlacesRepository(db);
-    for (final slot in SavedPlaceSlot.values) {
-      await repo.upsert(slot, kHometown);
-    }
-    const kinds = DestinationKind.values;
-    for (var i = 0; i < kinds.length * 2; i++) {
-      final slot = SavedPlaceSlot.values[i % SavedPlaceSlot.values.length];
-      await repo.upsert(slot, _byKind[kinds[i % kinds.length]]!);
-    }
-    final before = await repo.watchAll().first;
-    await db.close();
+  test(
+    'all three routes changed in turn, every kind, survive reopen',
+    () async {
+      var db = open();
+      var repo = repoOf(db);
+      final idOf = <FavoriteIcon, String>{};
+      for (final (i, slot) in slots.indexed) {
+        idOf[slot] = (await repo.save(
+          FavoriteRouteInput(
+            icon: slot,
+            destination: TripDestination(
+              name: 'Start $i',
+              lat: 10.0 + i,
+              lng: 106,
+              kind: DestinationKind.train,
+            ),
+          ),
+        )).id;
+      }
+      const kinds = DestinationKind.values;
+      for (var i = 0; i < kinds.length; i++) {
+        final slot = slots[i % slots.length];
+        await repo.save(
+          FavoriteRouteInput(icon: slot, destination: _byKind[kinds[i]]!),
+          id: idOf[slot],
+        );
+      }
+      final before = await repo.watchAll().first;
+      await db.close();
 
-    db = open();
-    addTearDown(db.close);
-    repo = DriftSavedPlacesRepository(db);
-    expect(await repo.watchAll().first, before);
-    expect(before.length, 3);
-  });
+      db = open();
+      addTearDown(db.close);
+      repo = repoOf(db);
+      expect(await repo.watchAll().first, before);
+      expect(before.length, 3);
+    },
+  );
 }

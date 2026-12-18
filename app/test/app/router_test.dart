@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:napstop/app/router/app_router.dart';
 import 'package:napstop/app/router/app_routes.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/features/destination/presentation/destination_screen.dart';
@@ -143,31 +142,26 @@ void main() {
     expect(await result, kGaHue);
   });
 
-  test('T23.7 P1: destinationPickFor adds the slot', () {
-    expect(
-      AppRoutes.destinationPickFor(SavedPlaceSlot.work),
-      '/destination?mode=pick&slot=work',
-    );
-    expect(AppRoutes.destinationPick, '/destination?mode=pick');
-  });
-
-  testWidgets('T23.7 R1: pickDestination(slot:) puts the slot in the query', (
-    tester,
-  ) async {
-    final h = await pumpAppHarness(tester);
-    final context = tester.element(find.text('Hôm nay bạn xuống ở đâu?'));
-    final result = context.pickDestination(slot: SavedPlaceSlot.work);
-    await tester.pumpAndSettle();
-    expect(h.location, AppRoutes.destination);
-    final query = h.router.state.uri.queryParameters;
-    expect(query['mode'], kDestinationModePick);
-    expect(query[kDestinationSlotParam], 'work');
-    expect(
-      tester.widget<DestinationScreen>(find.byType(DestinationScreen)).pickSlot,
-      SavedPlaceSlot.work,
-    );
-    h.router.pop(kGaHue);
-    await tester.pumpAndSettle();
-    expect(await result, kGaHue);
-  });
+  testWidgets(
+    'T23.7 R1 / T47 §5: pickDestination(saveLabel:) via extra, not the URL',
+    (tester) async {
+      final h = await pumpAppHarness(tester);
+      final context = tester.element(find.text('Hôm nay bạn xuống ở đâu?'));
+      final result = context.pickDestination(saveLabel: 'Về quê');
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.destination);
+      final uri = h.router.state.uri;
+      expect(uri.queryParameters, {'mode': kDestinationModePick});
+      expect(uri.toString(), isNot(contains('quê')));
+      expect(
+        tester
+            .widget<DestinationScreen>(find.byType(DestinationScreen))
+            .pickSaveLabel,
+        'Về quê',
+      );
+      h.router.pop(kGaHue);
+      await tester.pumpAndSettle();
+      expect(await result, kGaHue);
+    },
+  );
 }

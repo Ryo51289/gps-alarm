@@ -220,7 +220,7 @@ class _AlarmSettingsScreenState extends ConsumerState<AlarmSettingsScreen> {
     }
   }
 
-  /// From screen 2: back to it. From screen 1 (saved place, recent trip):
+  /// From screen 2: back to it. From screen 1 (favorite route, recent trip):
   /// screen 2 replaces this one.
   void _changeDestination() {
     switch (widget.args.draft.source) {
@@ -228,7 +228,10 @@ class _AlarmSettingsScreenState extends ConsumerState<AlarmSettingsScreen> {
           DestinationSource.places ||
           DestinationSource.mapPin:
         _back();
-      case DestinationSource.savedPlace || DestinationSource.recentTrip:
+      case DestinationSource.savedPlace ||
+          DestinationSource.recentTrip ||
+          DestinationSource.favorite ||
+          DestinationSource.favoriteSwitch:
         context.pushReplacement(AppRoutes.destination);
     }
   }

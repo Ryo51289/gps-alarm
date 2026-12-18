@@ -1323,25 +1323,64 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
   }
 }
 
-class $SavedPlacesTable extends SavedPlaces
-    with TableInfo<$SavedPlacesTable, SavedPlaceRow> {
+class $FavoriteRoutesTable extends FavoriteRoutes
+    with TableInfo<$FavoriteRoutesTable, FavoriteRouteRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $SavedPlacesTable(this.attachedDatabase, [this._alias]);
+  $FavoriteRoutesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumnWithTypeConverter<SavedPlaceSlot, String> slot =
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FavoriteIcon, String> icon =
       GeneratedColumn<String>(
-        'slot',
+        'icon',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<SavedPlaceSlot>($SavedPlacesTable.$converterslot);
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+      ).withConverter<FavoriteIcon>($FavoriteRoutesTable.$convertericon);
+  static const VerificationMeta _destNameMeta = const VerificationMeta(
+    'destName',
+  );
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
+  late final GeneratedColumn<String> destName = GeneratedColumn<String>(
+    'dest_name',
     aliasedName,
     false,
     additionalChecks: GeneratedColumn.checkTextLength(
@@ -1351,40 +1390,143 @@ class $SavedPlacesTable extends SavedPlaces
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  static const VerificationMeta _destDetailMeta = const VerificationMeta(
+    'destDetail',
+  );
   @override
-  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
-    'detail',
+  late final GeneratedColumn<String> destDetail = GeneratedColumn<String>(
+    'dest_detail',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<DestinationKind, String> kind =
-      GeneratedColumn<String>(
-        'kind',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<DestinationKind>($SavedPlacesTable.$converterkind);
-  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  late final GeneratedColumnWithTypeConverter<DestinationKind, String>
+  destKind = GeneratedColumn<String>(
+    'dest_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<DestinationKind>($FavoriteRoutesTable.$converterdestKind);
+  static const VerificationMeta _destLatMeta = const VerificationMeta(
+    'destLat',
+  );
   @override
-  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
-    'lat',
+  late final GeneratedColumn<double> destLat = GeneratedColumn<double>(
+    'dest_lat',
     aliasedName,
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _lngMeta = const VerificationMeta('lng');
+  static const VerificationMeta _destLngMeta = const VerificationMeta(
+    'destLng',
+  );
   @override
-  late final GeneratedColumn<double> lng = GeneratedColumn<double>(
-    'lng',
+  late final GeneratedColumn<double> destLng = GeneratedColumn<double>(
+    'dest_lng',
     aliasedName,
     false,
     type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<VehicleKindMsg?, String>
+  vehicleHint = GeneratedColumn<String>(
+    'vehicle_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<VehicleKindMsg?>($FavoriteRoutesTable.$convertervehicleHintn);
+  @override
+  late final GeneratedColumnWithTypeConverter<AlarmModeMsg?, String> mode =
+      GeneratedColumn<String>(
+        'mode',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<AlarmModeMsg?>($FavoriteRoutesTable.$convertermoden);
+  static const VerificationMeta _distanceThresholdMMeta =
+      const VerificationMeta('distanceThresholdM');
+  @override
+  late final GeneratedColumn<int> distanceThresholdM = GeneratedColumn<int>(
+    'distance_threshold_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeThresholdMinMeta = const VerificationMeta(
+    'timeThresholdMin',
+  );
+  @override
+  late final GeneratedColumn<int> timeThresholdMin = GeneratedColumn<int>(
+    'time_threshold_min',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smartTargetMinMeta = const VerificationMeta(
+    'smartTargetMin',
+  );
+  @override
+  late final GeneratedColumn<int> smartTargetMin = GeneratedColumn<int>(
+    'smart_target_min',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _preAlertEnabledMeta = const VerificationMeta(
+    'preAlertEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> preAlertEnabled = GeneratedColumn<bool>(
+    'pre_alert_enabled',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pre_alert_enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _alarmStyleMeta = const VerificationMeta(
+    'alarmStyle',
+  );
+  @override
+  late final GeneratedColumn<String> alarmStyle = GeneratedColumn<String>(
+    'alarm_style',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dismissMethodMeta = const VerificationMeta(
+    'dismissMethod',
+  );
+  @override
+  late final GeneratedColumn<String> dismissMethod = GeneratedColumn<String>(
+    'dismiss_method',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
@@ -1398,57 +1540,159 @@ class $SavedPlacesTable extends SavedPlaces
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+    'lastUsedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastUsedAt = GeneratedColumn<int>(
+    'last_used_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
-    slot,
-    name,
-    detail,
-    kind,
-    lat,
-    lng,
+    id,
+    position,
+    label,
+    icon,
+    destName,
+    destDetail,
+    destKind,
+    destLat,
+    destLng,
+    vehicleHint,
+    mode,
+    distanceThresholdM,
+    timeThresholdMin,
+    smartTargetMin,
+    preAlertEnabled,
+    alarmStyle,
+    dismissMethod,
+    createdAt,
     updatedAt,
+    lastUsedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'saved_places';
+  static const String $name = 'favorite_routes';
   @override
   VerificationContext validateIntegrity(
-    Insertable<SavedPlaceRow> instance, {
+    Insertable<FavoriteRouteRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('name')) {
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('position')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
       );
     } else if (isInserting) {
-      context.missing(_nameMeta);
+      context.missing(_positionMeta);
     }
-    if (data.containsKey('detail')) {
+    if (data.containsKey('label')) {
       context.handle(
-        _detailMeta,
-        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
       );
     }
-    if (data.containsKey('lat')) {
+    if (data.containsKey('dest_name')) {
       context.handle(
-        _latMeta,
-        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_latMeta);
-    }
-    if (data.containsKey('lng')) {
-      context.handle(
-        _lngMeta,
-        lng.isAcceptableOrUnknown(data['lng']!, _lngMeta),
+        _destNameMeta,
+        destName.isAcceptableOrUnknown(data['dest_name']!, _destNameMeta),
       );
     } else if (isInserting) {
-      context.missing(_lngMeta);
+      context.missing(_destNameMeta);
+    }
+    if (data.containsKey('dest_detail')) {
+      context.handle(
+        _destDetailMeta,
+        destDetail.isAcceptableOrUnknown(data['dest_detail']!, _destDetailMeta),
+      );
+    }
+    if (data.containsKey('dest_lat')) {
+      context.handle(
+        _destLatMeta,
+        destLat.isAcceptableOrUnknown(data['dest_lat']!, _destLatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_destLatMeta);
+    }
+    if (data.containsKey('dest_lng')) {
+      context.handle(
+        _destLngMeta,
+        destLng.isAcceptableOrUnknown(data['dest_lng']!, _destLngMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_destLngMeta);
+    }
+    if (data.containsKey('distance_threshold_m')) {
+      context.handle(
+        _distanceThresholdMMeta,
+        distanceThresholdM.isAcceptableOrUnknown(
+          data['distance_threshold_m']!,
+          _distanceThresholdMMeta,
+        ),
+      );
+    }
+    if (data.containsKey('time_threshold_min')) {
+      context.handle(
+        _timeThresholdMinMeta,
+        timeThresholdMin.isAcceptableOrUnknown(
+          data['time_threshold_min']!,
+          _timeThresholdMinMeta,
+        ),
+      );
+    }
+    if (data.containsKey('smart_target_min')) {
+      context.handle(
+        _smartTargetMinMeta,
+        smartTargetMin.isAcceptableOrUnknown(
+          data['smart_target_min']!,
+          _smartTargetMinMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pre_alert_enabled')) {
+      context.handle(
+        _preAlertEnabledMeta,
+        preAlertEnabled.isAcceptableOrUnknown(
+          data['pre_alert_enabled']!,
+          _preAlertEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('alarm_style')) {
+      context.handle(
+        _alarmStyleMeta,
+        alarmStyle.isAcceptableOrUnknown(data['alarm_style']!, _alarmStyleMeta),
+      );
+    }
+    if (data.containsKey('dismiss_method')) {
+      context.handle(
+        _dismissMethodMeta,
+        dismissMethod.isAcceptableOrUnknown(
+          data['dismiss_method']!,
+          _dismissMethodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
@@ -1458,278 +1702,687 @@ class $SavedPlacesTable extends SavedPlaces
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('last_used_at')) {
+      context.handle(
+        _lastUsedAtMeta,
+        lastUsedAt.isAcceptableOrUnknown(
+          data['last_used_at']!,
+          _lastUsedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {slot};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  SavedPlaceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  FavoriteRouteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SavedPlaceRow(
-      slot: $SavedPlacesTable.$converterslot.fromSql(
+    return FavoriteRouteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      icon: $FavoriteRoutesTable.$convertericon.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
-          data['${effectivePrefix}slot'],
+          data['${effectivePrefix}icon'],
         )!,
       ),
-      name: attachedDatabase.typeMapping.read(
+      destName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}name'],
+        data['${effectivePrefix}dest_name'],
       )!,
-      detail: attachedDatabase.typeMapping.read(
+      destDetail: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}detail'],
+        data['${effectivePrefix}dest_detail'],
       ),
-      kind: $SavedPlacesTable.$converterkind.fromSql(
+      destKind: $FavoriteRoutesTable.$converterdestKind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
-          data['${effectivePrefix}kind'],
+          data['${effectivePrefix}dest_kind'],
         )!,
       ),
-      lat: attachedDatabase.typeMapping.read(
+      destLat: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}lat'],
+        data['${effectivePrefix}dest_lat'],
       )!,
-      lng: attachedDatabase.typeMapping.read(
+      destLng: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}lng'],
+        data['${effectivePrefix}dest_lng'],
+      )!,
+      vehicleHint: $FavoriteRoutesTable.$convertervehicleHintn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}vehicle_hint'],
+        ),
+      ),
+      mode: $FavoriteRoutesTable.$convertermoden.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}mode'],
+        ),
+      ),
+      distanceThresholdM: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}distance_threshold_m'],
+      ),
+      timeThresholdMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}time_threshold_min'],
+      ),
+      smartTargetMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}smart_target_min'],
+      ),
+      preAlertEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pre_alert_enabled'],
+      ),
+      alarmStyle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alarm_style'],
+      ),
+      dismissMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dismiss_method'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
       )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
       )!,
+      lastUsedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_used_at'],
+      ),
     );
   }
 
   @override
-  $SavedPlacesTable createAlias(String alias) {
-    return $SavedPlacesTable(attachedDatabase, alias);
+  $FavoriteRoutesTable createAlias(String alias) {
+    return $FavoriteRoutesTable(attachedDatabase, alias);
   }
 
-  static TypeConverter<SavedPlaceSlot, String> $converterslot =
-      const SavedPlaceSlotConverter();
-  static TypeConverter<DestinationKind, String> $converterkind =
+  static TypeConverter<FavoriteIcon, String> $convertericon =
+      const FavoriteIconConverter();
+  static TypeConverter<DestinationKind, String> $converterdestKind =
       const DestinationKindConverter();
+  static TypeConverter<VehicleKindMsg, String> $convertervehicleHint =
+      const VehicleKindConverter();
+  static TypeConverter<VehicleKindMsg?, String?> $convertervehicleHintn =
+      NullAwareTypeConverter.wrap($convertervehicleHint);
+  static TypeConverter<AlarmModeMsg, String> $convertermode =
+      const AlarmModeConverter();
+  static TypeConverter<AlarmModeMsg?, String?> $convertermoden =
+      NullAwareTypeConverter.wrap($convertermode);
 }
 
-class SavedPlaceRow extends DataClass implements Insertable<SavedPlaceRow> {
-  /// home | hometown | work.
-  final SavedPlaceSlot slot;
-  final String name;
-  final String? detail;
-  final DestinationKind kind;
-  final double lat;
-  final double lng;
+class FavoriteRouteRow extends DataClass
+    implements Insertable<FavoriteRouteRow> {
+  final String id;
+
+  /// 0-based display order, dense.
+  final int position;
+  final String? label;
+
+  /// home | hometown | work | star.
+  final FavoriteIcon icon;
+  final String destName;
+  final String? destDetail;
+  final DestinationKind destKind;
+  final double destLat;
+  final double destLng;
+  final VehicleKindMsg? vehicleHint;
+  final AlarmModeMsg? mode;
+  final int? distanceThresholdM;
+  final int? timeThresholdMin;
+  final int? smartTargetMin;
+  final bool? preAlertEnabled;
+
+  /// `AlarmStyle.name`; unknown → settings null on read.
+  final String? alarmStyle;
+
+  /// `DismissMethodMsg.name`; unknown → settings null on read.
+  final String? dismissMethod;
+  final int createdAt;
   final int updatedAt;
-  const SavedPlaceRow({
-    required this.slot,
-    required this.name,
-    this.detail,
-    required this.kind,
-    required this.lat,
-    required this.lng,
+  final int? lastUsedAt;
+  const FavoriteRouteRow({
+    required this.id,
+    required this.position,
+    this.label,
+    required this.icon,
+    required this.destName,
+    this.destDetail,
+    required this.destKind,
+    required this.destLat,
+    required this.destLng,
+    this.vehicleHint,
+    this.mode,
+    this.distanceThresholdM,
+    this.timeThresholdMin,
+    this.smartTargetMin,
+    this.preAlertEnabled,
+    this.alarmStyle,
+    this.dismissMethod,
+    required this.createdAt,
     required this.updatedAt,
+    this.lastUsedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    {
-      map['slot'] = Variable<String>(
-        $SavedPlacesTable.$converterslot.toSql(slot),
-      );
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || detail != null) {
-      map['detail'] = Variable<String>(detail);
+    map['id'] = Variable<String>(id);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
     }
     {
-      map['kind'] = Variable<String>(
-        $SavedPlacesTable.$converterkind.toSql(kind),
+      map['icon'] = Variable<String>(
+        $FavoriteRoutesTable.$convertericon.toSql(icon),
       );
     }
-    map['lat'] = Variable<double>(lat);
-    map['lng'] = Variable<double>(lng);
+    map['dest_name'] = Variable<String>(destName);
+    if (!nullToAbsent || destDetail != null) {
+      map['dest_detail'] = Variable<String>(destDetail);
+    }
+    {
+      map['dest_kind'] = Variable<String>(
+        $FavoriteRoutesTable.$converterdestKind.toSql(destKind),
+      );
+    }
+    map['dest_lat'] = Variable<double>(destLat);
+    map['dest_lng'] = Variable<double>(destLng);
+    if (!nullToAbsent || vehicleHint != null) {
+      map['vehicle_hint'] = Variable<String>(
+        $FavoriteRoutesTable.$convertervehicleHintn.toSql(vehicleHint),
+      );
+    }
+    if (!nullToAbsent || mode != null) {
+      map['mode'] = Variable<String>(
+        $FavoriteRoutesTable.$convertermoden.toSql(mode),
+      );
+    }
+    if (!nullToAbsent || distanceThresholdM != null) {
+      map['distance_threshold_m'] = Variable<int>(distanceThresholdM);
+    }
+    if (!nullToAbsent || timeThresholdMin != null) {
+      map['time_threshold_min'] = Variable<int>(timeThresholdMin);
+    }
+    if (!nullToAbsent || smartTargetMin != null) {
+      map['smart_target_min'] = Variable<int>(smartTargetMin);
+    }
+    if (!nullToAbsent || preAlertEnabled != null) {
+      map['pre_alert_enabled'] = Variable<bool>(preAlertEnabled);
+    }
+    if (!nullToAbsent || alarmStyle != null) {
+      map['alarm_style'] = Variable<String>(alarmStyle);
+    }
+    if (!nullToAbsent || dismissMethod != null) {
+      map['dismiss_method'] = Variable<String>(dismissMethod);
+    }
+    map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || lastUsedAt != null) {
+      map['last_used_at'] = Variable<int>(lastUsedAt);
+    }
     return map;
   }
 
-  SavedPlacesCompanion toCompanion(bool nullToAbsent) {
-    return SavedPlacesCompanion(
-      slot: Value(slot),
-      name: Value(name),
-      detail: detail == null && nullToAbsent
+  FavoriteRoutesCompanion toCompanion(bool nullToAbsent) {
+    return FavoriteRoutesCompanion(
+      id: Value(id),
+      position: Value(position),
+      label: label == null && nullToAbsent
           ? const Value.absent()
-          : Value(detail),
-      kind: Value(kind),
-      lat: Value(lat),
-      lng: Value(lng),
+          : Value(label),
+      icon: Value(icon),
+      destName: Value(destName),
+      destDetail: destDetail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(destDetail),
+      destKind: Value(destKind),
+      destLat: Value(destLat),
+      destLng: Value(destLng),
+      vehicleHint: vehicleHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vehicleHint),
+      mode: mode == null && nullToAbsent ? const Value.absent() : Value(mode),
+      distanceThresholdM: distanceThresholdM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(distanceThresholdM),
+      timeThresholdMin: timeThresholdMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeThresholdMin),
+      smartTargetMin: smartTargetMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smartTargetMin),
+      preAlertEnabled: preAlertEnabled == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preAlertEnabled),
+      alarmStyle: alarmStyle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alarmStyle),
+      dismissMethod: dismissMethod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissMethod),
+      createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      lastUsedAt: lastUsedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastUsedAt),
     );
   }
 
-  factory SavedPlaceRow.fromJson(
+  factory FavoriteRouteRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SavedPlaceRow(
-      slot: serializer.fromJson<SavedPlaceSlot>(json['slot']),
-      name: serializer.fromJson<String>(json['name']),
-      detail: serializer.fromJson<String?>(json['detail']),
-      kind: serializer.fromJson<DestinationKind>(json['kind']),
-      lat: serializer.fromJson<double>(json['lat']),
-      lng: serializer.fromJson<double>(json['lng']),
+    return FavoriteRouteRow(
+      id: serializer.fromJson<String>(json['id']),
+      position: serializer.fromJson<int>(json['position']),
+      label: serializer.fromJson<String?>(json['label']),
+      icon: serializer.fromJson<FavoriteIcon>(json['icon']),
+      destName: serializer.fromJson<String>(json['destName']),
+      destDetail: serializer.fromJson<String?>(json['destDetail']),
+      destKind: serializer.fromJson<DestinationKind>(json['destKind']),
+      destLat: serializer.fromJson<double>(json['destLat']),
+      destLng: serializer.fromJson<double>(json['destLng']),
+      vehicleHint: serializer.fromJson<VehicleKindMsg?>(json['vehicleHint']),
+      mode: serializer.fromJson<AlarmModeMsg?>(json['mode']),
+      distanceThresholdM: serializer.fromJson<int?>(json['distanceThresholdM']),
+      timeThresholdMin: serializer.fromJson<int?>(json['timeThresholdMin']),
+      smartTargetMin: serializer.fromJson<int?>(json['smartTargetMin']),
+      preAlertEnabled: serializer.fromJson<bool?>(json['preAlertEnabled']),
+      alarmStyle: serializer.fromJson<String?>(json['alarmStyle']),
+      dismissMethod: serializer.fromJson<String?>(json['dismissMethod']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastUsedAt: serializer.fromJson<int?>(json['lastUsedAt']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'slot': serializer.toJson<SavedPlaceSlot>(slot),
-      'name': serializer.toJson<String>(name),
-      'detail': serializer.toJson<String?>(detail),
-      'kind': serializer.toJson<DestinationKind>(kind),
-      'lat': serializer.toJson<double>(lat),
-      'lng': serializer.toJson<double>(lng),
+      'id': serializer.toJson<String>(id),
+      'position': serializer.toJson<int>(position),
+      'label': serializer.toJson<String?>(label),
+      'icon': serializer.toJson<FavoriteIcon>(icon),
+      'destName': serializer.toJson<String>(destName),
+      'destDetail': serializer.toJson<String?>(destDetail),
+      'destKind': serializer.toJson<DestinationKind>(destKind),
+      'destLat': serializer.toJson<double>(destLat),
+      'destLng': serializer.toJson<double>(destLng),
+      'vehicleHint': serializer.toJson<VehicleKindMsg?>(vehicleHint),
+      'mode': serializer.toJson<AlarmModeMsg?>(mode),
+      'distanceThresholdM': serializer.toJson<int?>(distanceThresholdM),
+      'timeThresholdMin': serializer.toJson<int?>(timeThresholdMin),
+      'smartTargetMin': serializer.toJson<int?>(smartTargetMin),
+      'preAlertEnabled': serializer.toJson<bool?>(preAlertEnabled),
+      'alarmStyle': serializer.toJson<String?>(alarmStyle),
+      'dismissMethod': serializer.toJson<String?>(dismissMethod),
+      'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastUsedAt': serializer.toJson<int?>(lastUsedAt),
     };
   }
 
-  SavedPlaceRow copyWith({
-    SavedPlaceSlot? slot,
-    String? name,
-    Value<String?> detail = const Value.absent(),
-    DestinationKind? kind,
-    double? lat,
-    double? lng,
+  FavoriteRouteRow copyWith({
+    String? id,
+    int? position,
+    Value<String?> label = const Value.absent(),
+    FavoriteIcon? icon,
+    String? destName,
+    Value<String?> destDetail = const Value.absent(),
+    DestinationKind? destKind,
+    double? destLat,
+    double? destLng,
+    Value<VehicleKindMsg?> vehicleHint = const Value.absent(),
+    Value<AlarmModeMsg?> mode = const Value.absent(),
+    Value<int?> distanceThresholdM = const Value.absent(),
+    Value<int?> timeThresholdMin = const Value.absent(),
+    Value<int?> smartTargetMin = const Value.absent(),
+    Value<bool?> preAlertEnabled = const Value.absent(),
+    Value<String?> alarmStyle = const Value.absent(),
+    Value<String?> dismissMethod = const Value.absent(),
+    int? createdAt,
     int? updatedAt,
-  }) => SavedPlaceRow(
-    slot: slot ?? this.slot,
-    name: name ?? this.name,
-    detail: detail.present ? detail.value : this.detail,
-    kind: kind ?? this.kind,
-    lat: lat ?? this.lat,
-    lng: lng ?? this.lng,
+    Value<int?> lastUsedAt = const Value.absent(),
+  }) => FavoriteRouteRow(
+    id: id ?? this.id,
+    position: position ?? this.position,
+    label: label.present ? label.value : this.label,
+    icon: icon ?? this.icon,
+    destName: destName ?? this.destName,
+    destDetail: destDetail.present ? destDetail.value : this.destDetail,
+    destKind: destKind ?? this.destKind,
+    destLat: destLat ?? this.destLat,
+    destLng: destLng ?? this.destLng,
+    vehicleHint: vehicleHint.present ? vehicleHint.value : this.vehicleHint,
+    mode: mode.present ? mode.value : this.mode,
+    distanceThresholdM: distanceThresholdM.present
+        ? distanceThresholdM.value
+        : this.distanceThresholdM,
+    timeThresholdMin: timeThresholdMin.present
+        ? timeThresholdMin.value
+        : this.timeThresholdMin,
+    smartTargetMin: smartTargetMin.present
+        ? smartTargetMin.value
+        : this.smartTargetMin,
+    preAlertEnabled: preAlertEnabled.present
+        ? preAlertEnabled.value
+        : this.preAlertEnabled,
+    alarmStyle: alarmStyle.present ? alarmStyle.value : this.alarmStyle,
+    dismissMethod: dismissMethod.present
+        ? dismissMethod.value
+        : this.dismissMethod,
+    createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    lastUsedAt: lastUsedAt.present ? lastUsedAt.value : this.lastUsedAt,
   );
-  SavedPlaceRow copyWithCompanion(SavedPlacesCompanion data) {
-    return SavedPlaceRow(
-      slot: data.slot.present ? data.slot.value : this.slot,
-      name: data.name.present ? data.name.value : this.name,
-      detail: data.detail.present ? data.detail.value : this.detail,
-      kind: data.kind.present ? data.kind.value : this.kind,
-      lat: data.lat.present ? data.lat.value : this.lat,
-      lng: data.lng.present ? data.lng.value : this.lng,
+  FavoriteRouteRow copyWithCompanion(FavoriteRoutesCompanion data) {
+    return FavoriteRouteRow(
+      id: data.id.present ? data.id.value : this.id,
+      position: data.position.present ? data.position.value : this.position,
+      label: data.label.present ? data.label.value : this.label,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      destName: data.destName.present ? data.destName.value : this.destName,
+      destDetail: data.destDetail.present
+          ? data.destDetail.value
+          : this.destDetail,
+      destKind: data.destKind.present ? data.destKind.value : this.destKind,
+      destLat: data.destLat.present ? data.destLat.value : this.destLat,
+      destLng: data.destLng.present ? data.destLng.value : this.destLng,
+      vehicleHint: data.vehicleHint.present
+          ? data.vehicleHint.value
+          : this.vehicleHint,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      distanceThresholdM: data.distanceThresholdM.present
+          ? data.distanceThresholdM.value
+          : this.distanceThresholdM,
+      timeThresholdMin: data.timeThresholdMin.present
+          ? data.timeThresholdMin.value
+          : this.timeThresholdMin,
+      smartTargetMin: data.smartTargetMin.present
+          ? data.smartTargetMin.value
+          : this.smartTargetMin,
+      preAlertEnabled: data.preAlertEnabled.present
+          ? data.preAlertEnabled.value
+          : this.preAlertEnabled,
+      alarmStyle: data.alarmStyle.present
+          ? data.alarmStyle.value
+          : this.alarmStyle,
+      dismissMethod: data.dismissMethod.present
+          ? data.dismissMethod.value
+          : this.dismissMethod,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastUsedAt: data.lastUsedAt.present
+          ? data.lastUsedAt.value
+          : this.lastUsedAt,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('SavedPlaceRow(')
-          ..write('slot: $slot, ')
-          ..write('name: $name, ')
-          ..write('detail: $detail, ')
-          ..write('kind: $kind, ')
-          ..write('lat: $lat, ')
-          ..write('lng: $lng, ')
-          ..write('updatedAt: $updatedAt')
+    return (StringBuffer('FavoriteRouteRow(')
+          ..write('id: $id, ')
+          ..write('position: $position, ')
+          ..write('label: $label, ')
+          ..write('icon: $icon, ')
+          ..write('destName: $destName, ')
+          ..write('destDetail: $destDetail, ')
+          ..write('destKind: $destKind, ')
+          ..write('destLat: $destLat, ')
+          ..write('destLng: $destLng, ')
+          ..write('vehicleHint: $vehicleHint, ')
+          ..write('mode: $mode, ')
+          ..write('distanceThresholdM: $distanceThresholdM, ')
+          ..write('timeThresholdMin: $timeThresholdMin, ')
+          ..write('smartTargetMin: $smartTargetMin, ')
+          ..write('preAlertEnabled: $preAlertEnabled, ')
+          ..write('alarmStyle: $alarmStyle, ')
+          ..write('dismissMethod: $dismissMethod, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('lastUsedAt: $lastUsedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(slot, name, detail, kind, lat, lng, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    position,
+    label,
+    icon,
+    destName,
+    destDetail,
+    destKind,
+    destLat,
+    destLng,
+    vehicleHint,
+    mode,
+    distanceThresholdM,
+    timeThresholdMin,
+    smartTargetMin,
+    preAlertEnabled,
+    alarmStyle,
+    dismissMethod,
+    createdAt,
+    updatedAt,
+    lastUsedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SavedPlaceRow &&
-          other.slot == this.slot &&
-          other.name == this.name &&
-          other.detail == this.detail &&
-          other.kind == this.kind &&
-          other.lat == this.lat &&
-          other.lng == this.lng &&
-          other.updatedAt == this.updatedAt);
+      (other is FavoriteRouteRow &&
+          other.id == this.id &&
+          other.position == this.position &&
+          other.label == this.label &&
+          other.icon == this.icon &&
+          other.destName == this.destName &&
+          other.destDetail == this.destDetail &&
+          other.destKind == this.destKind &&
+          other.destLat == this.destLat &&
+          other.destLng == this.destLng &&
+          other.vehicleHint == this.vehicleHint &&
+          other.mode == this.mode &&
+          other.distanceThresholdM == this.distanceThresholdM &&
+          other.timeThresholdMin == this.timeThresholdMin &&
+          other.smartTargetMin == this.smartTargetMin &&
+          other.preAlertEnabled == this.preAlertEnabled &&
+          other.alarmStyle == this.alarmStyle &&
+          other.dismissMethod == this.dismissMethod &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.lastUsedAt == this.lastUsedAt);
 }
 
-class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
-  final Value<SavedPlaceSlot> slot;
-  final Value<String> name;
-  final Value<String?> detail;
-  final Value<DestinationKind> kind;
-  final Value<double> lat;
-  final Value<double> lng;
+class FavoriteRoutesCompanion extends UpdateCompanion<FavoriteRouteRow> {
+  final Value<String> id;
+  final Value<int> position;
+  final Value<String?> label;
+  final Value<FavoriteIcon> icon;
+  final Value<String> destName;
+  final Value<String?> destDetail;
+  final Value<DestinationKind> destKind;
+  final Value<double> destLat;
+  final Value<double> destLng;
+  final Value<VehicleKindMsg?> vehicleHint;
+  final Value<AlarmModeMsg?> mode;
+  final Value<int?> distanceThresholdM;
+  final Value<int?> timeThresholdMin;
+  final Value<int?> smartTargetMin;
+  final Value<bool?> preAlertEnabled;
+  final Value<String?> alarmStyle;
+  final Value<String?> dismissMethod;
+  final Value<int> createdAt;
   final Value<int> updatedAt;
+  final Value<int?> lastUsedAt;
   final Value<int> rowid;
-  const SavedPlacesCompanion({
-    this.slot = const Value.absent(),
-    this.name = const Value.absent(),
-    this.detail = const Value.absent(),
-    this.kind = const Value.absent(),
-    this.lat = const Value.absent(),
-    this.lng = const Value.absent(),
+  const FavoriteRoutesCompanion({
+    this.id = const Value.absent(),
+    this.position = const Value.absent(),
+    this.label = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.destName = const Value.absent(),
+    this.destDetail = const Value.absent(),
+    this.destKind = const Value.absent(),
+    this.destLat = const Value.absent(),
+    this.destLng = const Value.absent(),
+    this.vehicleHint = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.distanceThresholdM = const Value.absent(),
+    this.timeThresholdMin = const Value.absent(),
+    this.smartTargetMin = const Value.absent(),
+    this.preAlertEnabled = const Value.absent(),
+    this.alarmStyle = const Value.absent(),
+    this.dismissMethod = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  SavedPlacesCompanion.insert({
-    required SavedPlaceSlot slot,
-    required String name,
-    this.detail = const Value.absent(),
-    required DestinationKind kind,
-    required double lat,
-    required double lng,
+  FavoriteRoutesCompanion.insert({
+    required String id,
+    required int position,
+    this.label = const Value.absent(),
+    required FavoriteIcon icon,
+    required String destName,
+    this.destDetail = const Value.absent(),
+    required DestinationKind destKind,
+    required double destLat,
+    required double destLng,
+    this.vehicleHint = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.distanceThresholdM = const Value.absent(),
+    this.timeThresholdMin = const Value.absent(),
+    this.smartTargetMin = const Value.absent(),
+    this.preAlertEnabled = const Value.absent(),
+    this.alarmStyle = const Value.absent(),
+    this.dismissMethod = const Value.absent(),
+    required int createdAt,
     required int updatedAt,
+    this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : slot = Value(slot),
-       name = Value(name),
-       kind = Value(kind),
-       lat = Value(lat),
-       lng = Value(lng),
+  }) : id = Value(id),
+       position = Value(position),
+       icon = Value(icon),
+       destName = Value(destName),
+       destKind = Value(destKind),
+       destLat = Value(destLat),
+       destLng = Value(destLng),
+       createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
-  static Insertable<SavedPlaceRow> custom({
-    Expression<String>? slot,
-    Expression<String>? name,
-    Expression<String>? detail,
-    Expression<String>? kind,
-    Expression<double>? lat,
-    Expression<double>? lng,
+  static Insertable<FavoriteRouteRow> custom({
+    Expression<String>? id,
+    Expression<int>? position,
+    Expression<String>? label,
+    Expression<String>? icon,
+    Expression<String>? destName,
+    Expression<String>? destDetail,
+    Expression<String>? destKind,
+    Expression<double>? destLat,
+    Expression<double>? destLng,
+    Expression<String>? vehicleHint,
+    Expression<String>? mode,
+    Expression<int>? distanceThresholdM,
+    Expression<int>? timeThresholdMin,
+    Expression<int>? smartTargetMin,
+    Expression<bool>? preAlertEnabled,
+    Expression<String>? alarmStyle,
+    Expression<String>? dismissMethod,
+    Expression<int>? createdAt,
     Expression<int>? updatedAt,
+    Expression<int>? lastUsedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (slot != null) 'slot': slot,
-      if (name != null) 'name': name,
-      if (detail != null) 'detail': detail,
-      if (kind != null) 'kind': kind,
-      if (lat != null) 'lat': lat,
-      if (lng != null) 'lng': lng,
+      if (id != null) 'id': id,
+      if (position != null) 'position': position,
+      if (label != null) 'label': label,
+      if (icon != null) 'icon': icon,
+      if (destName != null) 'dest_name': destName,
+      if (destDetail != null) 'dest_detail': destDetail,
+      if (destKind != null) 'dest_kind': destKind,
+      if (destLat != null) 'dest_lat': destLat,
+      if (destLng != null) 'dest_lng': destLng,
+      if (vehicleHint != null) 'vehicle_hint': vehicleHint,
+      if (mode != null) 'mode': mode,
+      if (distanceThresholdM != null)
+        'distance_threshold_m': distanceThresholdM,
+      if (timeThresholdMin != null) 'time_threshold_min': timeThresholdMin,
+      if (smartTargetMin != null) 'smart_target_min': smartTargetMin,
+      if (preAlertEnabled != null) 'pre_alert_enabled': preAlertEnabled,
+      if (alarmStyle != null) 'alarm_style': alarmStyle,
+      if (dismissMethod != null) 'dismiss_method': dismissMethod,
+      if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  SavedPlacesCompanion copyWith({
-    Value<SavedPlaceSlot>? slot,
-    Value<String>? name,
-    Value<String?>? detail,
-    Value<DestinationKind>? kind,
-    Value<double>? lat,
-    Value<double>? lng,
+  FavoriteRoutesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? position,
+    Value<String?>? label,
+    Value<FavoriteIcon>? icon,
+    Value<String>? destName,
+    Value<String?>? destDetail,
+    Value<DestinationKind>? destKind,
+    Value<double>? destLat,
+    Value<double>? destLng,
+    Value<VehicleKindMsg?>? vehicleHint,
+    Value<AlarmModeMsg?>? mode,
+    Value<int?>? distanceThresholdM,
+    Value<int?>? timeThresholdMin,
+    Value<int?>? smartTargetMin,
+    Value<bool?>? preAlertEnabled,
+    Value<String?>? alarmStyle,
+    Value<String?>? dismissMethod,
+    Value<int>? createdAt,
     Value<int>? updatedAt,
+    Value<int?>? lastUsedAt,
     Value<int>? rowid,
   }) {
-    return SavedPlacesCompanion(
-      slot: slot ?? this.slot,
-      name: name ?? this.name,
-      detail: detail ?? this.detail,
-      kind: kind ?? this.kind,
-      lat: lat ?? this.lat,
-      lng: lng ?? this.lng,
+    return FavoriteRoutesCompanion(
+      id: id ?? this.id,
+      position: position ?? this.position,
+      label: label ?? this.label,
+      icon: icon ?? this.icon,
+      destName: destName ?? this.destName,
+      destDetail: destDetail ?? this.destDetail,
+      destKind: destKind ?? this.destKind,
+      destLat: destLat ?? this.destLat,
+      destLng: destLng ?? this.destLng,
+      vehicleHint: vehicleHint ?? this.vehicleHint,
+      mode: mode ?? this.mode,
+      distanceThresholdM: distanceThresholdM ?? this.distanceThresholdM,
+      timeThresholdMin: timeThresholdMin ?? this.timeThresholdMin,
+      smartTargetMin: smartTargetMin ?? this.smartTargetMin,
+      preAlertEnabled: preAlertEnabled ?? this.preAlertEnabled,
+      alarmStyle: alarmStyle ?? this.alarmStyle,
+      dismissMethod: dismissMethod ?? this.dismissMethod,
+      createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1737,30 +2390,73 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (slot.present) {
-      map['slot'] = Variable<String>(
-        $SavedPlacesTable.$converterslot.toSql(slot.value),
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(
+        $FavoriteRoutesTable.$convertericon.toSql(icon.value),
       );
     }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
+    if (destName.present) {
+      map['dest_name'] = Variable<String>(destName.value);
     }
-    if (detail.present) {
-      map['detail'] = Variable<String>(detail.value);
+    if (destDetail.present) {
+      map['dest_detail'] = Variable<String>(destDetail.value);
     }
-    if (kind.present) {
-      map['kind'] = Variable<String>(
-        $SavedPlacesTable.$converterkind.toSql(kind.value),
+    if (destKind.present) {
+      map['dest_kind'] = Variable<String>(
+        $FavoriteRoutesTable.$converterdestKind.toSql(destKind.value),
       );
     }
-    if (lat.present) {
-      map['lat'] = Variable<double>(lat.value);
+    if (destLat.present) {
+      map['dest_lat'] = Variable<double>(destLat.value);
     }
-    if (lng.present) {
-      map['lng'] = Variable<double>(lng.value);
+    if (destLng.present) {
+      map['dest_lng'] = Variable<double>(destLng.value);
+    }
+    if (vehicleHint.present) {
+      map['vehicle_hint'] = Variable<String>(
+        $FavoriteRoutesTable.$convertervehicleHintn.toSql(vehicleHint.value),
+      );
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(
+        $FavoriteRoutesTable.$convertermoden.toSql(mode.value),
+      );
+    }
+    if (distanceThresholdM.present) {
+      map['distance_threshold_m'] = Variable<int>(distanceThresholdM.value);
+    }
+    if (timeThresholdMin.present) {
+      map['time_threshold_min'] = Variable<int>(timeThresholdMin.value);
+    }
+    if (smartTargetMin.present) {
+      map['smart_target_min'] = Variable<int>(smartTargetMin.value);
+    }
+    if (preAlertEnabled.present) {
+      map['pre_alert_enabled'] = Variable<bool>(preAlertEnabled.value);
+    }
+    if (alarmStyle.present) {
+      map['alarm_style'] = Variable<String>(alarmStyle.value);
+    }
+    if (dismissMethod.present) {
+      map['dismiss_method'] = Variable<String>(dismissMethod.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<int>(lastUsedAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1770,14 +2466,27 @@ class SavedPlacesCompanion extends UpdateCompanion<SavedPlaceRow> {
 
   @override
   String toString() {
-    return (StringBuffer('SavedPlacesCompanion(')
-          ..write('slot: $slot, ')
-          ..write('name: $name, ')
-          ..write('detail: $detail, ')
-          ..write('kind: $kind, ')
-          ..write('lat: $lat, ')
-          ..write('lng: $lng, ')
+    return (StringBuffer('FavoriteRoutesCompanion(')
+          ..write('id: $id, ')
+          ..write('position: $position, ')
+          ..write('label: $label, ')
+          ..write('icon: $icon, ')
+          ..write('destName: $destName, ')
+          ..write('destDetail: $destDetail, ')
+          ..write('destKind: $destKind, ')
+          ..write('destLat: $destLat, ')
+          ..write('destLng: $destLng, ')
+          ..write('vehicleHint: $vehicleHint, ')
+          ..write('mode: $mode, ')
+          ..write('distanceThresholdM: $distanceThresholdM, ')
+          ..write('timeThresholdMin: $timeThresholdMin, ')
+          ..write('smartTargetMin: $smartTargetMin, ')
+          ..write('preAlertEnabled: $preAlertEnabled, ')
+          ..write('alarmStyle: $alarmStyle, ')
+          ..write('dismissMethod: $dismissMethod, ')
+          ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1788,10 +2497,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $TripsTable trips = $TripsTable(this);
-  late final $SavedPlacesTable savedPlaces = $SavedPlacesTable(this);
+  late final $FavoriteRoutesTable favoriteRoutes = $FavoriteRoutesTable(this);
   late final Index tripsStartedAt = Index(
     'trips_started_at',
     'CREATE INDEX trips_started_at ON trips (started_at)',
+  );
+  late final Index favoriteRoutesPosition = Index(
+    'favorite_routes_position',
+    'CREATE INDEX favorite_routes_position ON favorite_routes (position)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1799,8 +2512,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     trips,
-    savedPlaces,
+    favoriteRoutes,
     tripsStartedAt,
+    favoriteRoutesPosition,
   ];
 }
 
@@ -2385,67 +3099,155 @@ typedef $$TripsTableProcessedTableManager =
       TripRow,
       PrefetchHooks Function()
     >;
-typedef $$SavedPlacesTableCreateCompanionBuilder =
-    SavedPlacesCompanion Function({
-      required SavedPlaceSlot slot,
-      required String name,
-      Value<String?> detail,
-      required DestinationKind kind,
-      required double lat,
-      required double lng,
+typedef $$FavoriteRoutesTableCreateCompanionBuilder =
+    FavoriteRoutesCompanion Function({
+      required String id,
+      required int position,
+      Value<String?> label,
+      required FavoriteIcon icon,
+      required String destName,
+      Value<String?> destDetail,
+      required DestinationKind destKind,
+      required double destLat,
+      required double destLng,
+      Value<VehicleKindMsg?> vehicleHint,
+      Value<AlarmModeMsg?> mode,
+      Value<int?> distanceThresholdM,
+      Value<int?> timeThresholdMin,
+      Value<int?> smartTargetMin,
+      Value<bool?> preAlertEnabled,
+      Value<String?> alarmStyle,
+      Value<String?> dismissMethod,
+      required int createdAt,
       required int updatedAt,
+      Value<int?> lastUsedAt,
       Value<int> rowid,
     });
-typedef $$SavedPlacesTableUpdateCompanionBuilder =
-    SavedPlacesCompanion Function({
-      Value<SavedPlaceSlot> slot,
-      Value<String> name,
-      Value<String?> detail,
-      Value<DestinationKind> kind,
-      Value<double> lat,
-      Value<double> lng,
+typedef $$FavoriteRoutesTableUpdateCompanionBuilder =
+    FavoriteRoutesCompanion Function({
+      Value<String> id,
+      Value<int> position,
+      Value<String?> label,
+      Value<FavoriteIcon> icon,
+      Value<String> destName,
+      Value<String?> destDetail,
+      Value<DestinationKind> destKind,
+      Value<double> destLat,
+      Value<double> destLng,
+      Value<VehicleKindMsg?> vehicleHint,
+      Value<AlarmModeMsg?> mode,
+      Value<int?> distanceThresholdM,
+      Value<int?> timeThresholdMin,
+      Value<int?> smartTargetMin,
+      Value<bool?> preAlertEnabled,
+      Value<String?> alarmStyle,
+      Value<String?> dismissMethod,
+      Value<int> createdAt,
       Value<int> updatedAt,
+      Value<int?> lastUsedAt,
       Value<int> rowid,
     });
 
-class $$SavedPlacesTableFilterComposer
-    extends Composer<_$AppDatabase, $SavedPlacesTable> {
-  $$SavedPlacesTableFilterComposer({
+class $$FavoriteRoutesTableFilterComposer
+    extends Composer<_$AppDatabase, $FavoriteRoutesTable> {
+  $$FavoriteRoutesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnWithTypeConverterFilters<SavedPlaceSlot, SavedPlaceSlot, String>
-  get slot => $composableBuilder(
-    column: $table.slot,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get detail => $composableBuilder(
-    column: $table.detail,
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FavoriteIcon, FavoriteIcon, String> get icon =>
+      $composableBuilder(
+        column: $table.icon,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get destName => $composableBuilder(
+    column: $table.destName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get destDetail => $composableBuilder(
+    column: $table.destDetail,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnWithTypeConverterFilters<DestinationKind, DestinationKind, String>
-  get kind => $composableBuilder(
-    column: $table.kind,
+  get destKind => $composableBuilder(
+    column: $table.destKind,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
-  ColumnFilters<double> get lat => $composableBuilder(
-    column: $table.lat,
+  ColumnFilters<double> get destLat => $composableBuilder(
+    column: $table.destLat,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get lng => $composableBuilder(
-    column: $table.lng,
+  ColumnFilters<double> get destLng => $composableBuilder(
+    column: $table.destLng,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<VehicleKindMsg?, VehicleKindMsg, String>
+  get vehicleHint => $composableBuilder(
+    column: $table.vehicleHint,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AlarmModeMsg?, AlarmModeMsg, String>
+  get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get distanceThresholdM => $composableBuilder(
+    column: $table.distanceThresholdM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get timeThresholdMin => $composableBuilder(
+    column: $table.timeThresholdMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get smartTargetMin => $composableBuilder(
+    column: $table.smartTargetMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get preAlertEnabled => $composableBuilder(
+    column: $table.preAlertEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alarmStyle => $composableBuilder(
+    column: $table.alarmStyle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dismissMethod => $composableBuilder(
+    column: $table.dismissMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2453,44 +3255,109 @@ class $$SavedPlacesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$SavedPlacesTableOrderingComposer
-    extends Composer<_$AppDatabase, $SavedPlacesTable> {
-  $$SavedPlacesTableOrderingComposer({
+class $$FavoriteRoutesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FavoriteRoutesTable> {
+  $$FavoriteRoutesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get slot => $composableBuilder(
-    column: $table.slot,
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get detail => $composableBuilder(
-    column: $table.detail,
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get lat => $composableBuilder(
-    column: $table.lat,
+  ColumnOrderings<String> get destName => $composableBuilder(
+    column: $table.destName,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get lng => $composableBuilder(
-    column: $table.lng,
+  ColumnOrderings<String> get destDetail => $composableBuilder(
+    column: $table.destDetail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get destKind => $composableBuilder(
+    column: $table.destKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get destLat => $composableBuilder(
+    column: $table.destLat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get destLng => $composableBuilder(
+    column: $table.destLng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vehicleHint => $composableBuilder(
+    column: $table.vehicleHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get distanceThresholdM => $composableBuilder(
+    column: $table.distanceThresholdM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get timeThresholdMin => $composableBuilder(
+    column: $table.timeThresholdMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get smartTargetMin => $composableBuilder(
+    column: $table.smartTargetMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get preAlertEnabled => $composableBuilder(
+    column: $table.preAlertEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alarmStyle => $composableBuilder(
+    column: $table.alarmStyle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dismissMethod => $composableBuilder(
+    column: $table.dismissMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2498,116 +3365,237 @@ class $$SavedPlacesTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$SavedPlacesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SavedPlacesTable> {
-  $$SavedPlacesTableAnnotationComposer({
+class $$FavoriteRoutesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FavoriteRoutesTable> {
+  $$FavoriteRoutesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumnWithTypeConverter<SavedPlaceSlot, String> get slot =>
-      $composableBuilder(column: $table.slot, builder: (column) => column);
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 
-  GeneratedColumn<String> get detail =>
-      $composableBuilder(column: $table.detail, builder: (column) => column);
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<DestinationKind, String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<FavoriteIcon, String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
-  GeneratedColumn<double> get lat =>
-      $composableBuilder(column: $table.lat, builder: (column) => column);
+  GeneratedColumn<String> get destName =>
+      $composableBuilder(column: $table.destName, builder: (column) => column);
 
-  GeneratedColumn<double> get lng =>
-      $composableBuilder(column: $table.lng, builder: (column) => column);
+  GeneratedColumn<String> get destDetail => $composableBuilder(
+    column: $table.destDetail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DestinationKind, String> get destKind =>
+      $composableBuilder(column: $table.destKind, builder: (column) => column);
+
+  GeneratedColumn<double> get destLat =>
+      $composableBuilder(column: $table.destLat, builder: (column) => column);
+
+  GeneratedColumn<double> get destLng =>
+      $composableBuilder(column: $table.destLng, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<VehicleKindMsg?, String> get vehicleHint =>
+      $composableBuilder(
+        column: $table.vehicleHint,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<AlarmModeMsg?, String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<int> get distanceThresholdM => $composableBuilder(
+    column: $table.distanceThresholdM,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get timeThresholdMin => $composableBuilder(
+    column: $table.timeThresholdMin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get smartTargetMin => $composableBuilder(
+    column: $table.smartTargetMin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get preAlertEnabled => $composableBuilder(
+    column: $table.preAlertEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get alarmStyle => $composableBuilder(
+    column: $table.alarmStyle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dismissMethod => $composableBuilder(
+    column: $table.dismissMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
 }
 
-class $$SavedPlacesTableTableManager
+class $$FavoriteRoutesTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $SavedPlacesTable,
-          SavedPlaceRow,
-          $$SavedPlacesTableFilterComposer,
-          $$SavedPlacesTableOrderingComposer,
-          $$SavedPlacesTableAnnotationComposer,
-          $$SavedPlacesTableCreateCompanionBuilder,
-          $$SavedPlacesTableUpdateCompanionBuilder,
+          $FavoriteRoutesTable,
+          FavoriteRouteRow,
+          $$FavoriteRoutesTableFilterComposer,
+          $$FavoriteRoutesTableOrderingComposer,
+          $$FavoriteRoutesTableAnnotationComposer,
+          $$FavoriteRoutesTableCreateCompanionBuilder,
+          $$FavoriteRoutesTableUpdateCompanionBuilder,
           (
-            SavedPlaceRow,
-            BaseReferences<_$AppDatabase, $SavedPlacesTable, SavedPlaceRow>,
+            FavoriteRouteRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FavoriteRoutesTable,
+              FavoriteRouteRow
+            >,
           ),
-          SavedPlaceRow,
+          FavoriteRouteRow,
           PrefetchHooks Function()
         > {
-  $$SavedPlacesTableTableManager(_$AppDatabase db, $SavedPlacesTable table)
-    : super(
+  $$FavoriteRoutesTableTableManager(
+    _$AppDatabase db,
+    $FavoriteRoutesTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$SavedPlacesTableFilterComposer($db: db, $table: table),
+              $$FavoriteRoutesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$SavedPlacesTableOrderingComposer($db: db, $table: table),
+              $$FavoriteRoutesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$SavedPlacesTableAnnotationComposer($db: db, $table: table),
+              $$FavoriteRoutesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<SavedPlaceSlot> slot = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String?> detail = const Value.absent(),
-                Value<DestinationKind> kind = const Value.absent(),
-                Value<double> lat = const Value.absent(),
-                Value<double> lng = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<FavoriteIcon> icon = const Value.absent(),
+                Value<String> destName = const Value.absent(),
+                Value<String?> destDetail = const Value.absent(),
+                Value<DestinationKind> destKind = const Value.absent(),
+                Value<double> destLat = const Value.absent(),
+                Value<double> destLng = const Value.absent(),
+                Value<VehicleKindMsg?> vehicleHint = const Value.absent(),
+                Value<AlarmModeMsg?> mode = const Value.absent(),
+                Value<int?> distanceThresholdM = const Value.absent(),
+                Value<int?> timeThresholdMin = const Value.absent(),
+                Value<int?> smartTargetMin = const Value.absent(),
+                Value<bool?> preAlertEnabled = const Value.absent(),
+                Value<String?> alarmStyle = const Value.absent(),
+                Value<String?> dismissMethod = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
+                Value<int?> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => SavedPlacesCompanion(
-                slot: slot,
-                name: name,
-                detail: detail,
-                kind: kind,
-                lat: lat,
-                lng: lng,
+              }) => FavoriteRoutesCompanion(
+                id: id,
+                position: position,
+                label: label,
+                icon: icon,
+                destName: destName,
+                destDetail: destDetail,
+                destKind: destKind,
+                destLat: destLat,
+                destLng: destLng,
+                vehicleHint: vehicleHint,
+                mode: mode,
+                distanceThresholdM: distanceThresholdM,
+                timeThresholdMin: timeThresholdMin,
+                smartTargetMin: smartTargetMin,
+                preAlertEnabled: preAlertEnabled,
+                alarmStyle: alarmStyle,
+                dismissMethod: dismissMethod,
+                createdAt: createdAt,
                 updatedAt: updatedAt,
+                lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required SavedPlaceSlot slot,
-                required String name,
-                Value<String?> detail = const Value.absent(),
-                required DestinationKind kind,
-                required double lat,
-                required double lng,
+                required String id,
+                required int position,
+                Value<String?> label = const Value.absent(),
+                required FavoriteIcon icon,
+                required String destName,
+                Value<String?> destDetail = const Value.absent(),
+                required DestinationKind destKind,
+                required double destLat,
+                required double destLng,
+                Value<VehicleKindMsg?> vehicleHint = const Value.absent(),
+                Value<AlarmModeMsg?> mode = const Value.absent(),
+                Value<int?> distanceThresholdM = const Value.absent(),
+                Value<int?> timeThresholdMin = const Value.absent(),
+                Value<int?> smartTargetMin = const Value.absent(),
+                Value<bool?> preAlertEnabled = const Value.absent(),
+                Value<String?> alarmStyle = const Value.absent(),
+                Value<String?> dismissMethod = const Value.absent(),
+                required int createdAt,
                 required int updatedAt,
+                Value<int?> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => SavedPlacesCompanion.insert(
-                slot: slot,
-                name: name,
-                detail: detail,
-                kind: kind,
-                lat: lat,
-                lng: lng,
+              }) => FavoriteRoutesCompanion.insert(
+                id: id,
+                position: position,
+                label: label,
+                icon: icon,
+                destName: destName,
+                destDetail: destDetail,
+                destKind: destKind,
+                destLat: destLat,
+                destLng: destLng,
+                vehicleHint: vehicleHint,
+                mode: mode,
+                distanceThresholdM: distanceThresholdM,
+                timeThresholdMin: timeThresholdMin,
+                smartTargetMin: smartTargetMin,
+                preAlertEnabled: preAlertEnabled,
+                alarmStyle: alarmStyle,
+                dismissMethod: dismissMethod,
+                createdAt: createdAt,
                 updatedAt: updatedAt,
+                lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$SavedPlacesTable, SavedPlaceRow>(table),
+                  e.readTable<$FavoriteRoutesTable, FavoriteRouteRow>(table),
                   BaseReferences<
                     _$AppDatabase,
-                    $SavedPlacesTable,
-                    SavedPlaceRow
+                    $FavoriteRoutesTable,
+                    FavoriteRouteRow
                   >(db, table, e),
                 ),
               )
@@ -2617,21 +3605,21 @@ class $$SavedPlacesTableTableManager
       );
 }
 
-typedef $$SavedPlacesTableProcessedTableManager =
+typedef $$FavoriteRoutesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $SavedPlacesTable,
-      SavedPlaceRow,
-      $$SavedPlacesTableFilterComposer,
-      $$SavedPlacesTableOrderingComposer,
-      $$SavedPlacesTableAnnotationComposer,
-      $$SavedPlacesTableCreateCompanionBuilder,
-      $$SavedPlacesTableUpdateCompanionBuilder,
+      $FavoriteRoutesTable,
+      FavoriteRouteRow,
+      $$FavoriteRoutesTableFilterComposer,
+      $$FavoriteRoutesTableOrderingComposer,
+      $$FavoriteRoutesTableAnnotationComposer,
+      $$FavoriteRoutesTableCreateCompanionBuilder,
+      $$FavoriteRoutesTableUpdateCompanionBuilder,
       (
-        SavedPlaceRow,
-        BaseReferences<_$AppDatabase, $SavedPlacesTable, SavedPlaceRow>,
+        FavoriteRouteRow,
+        BaseReferences<_$AppDatabase, $FavoriteRoutesTable, FavoriteRouteRow>,
       ),
-      SavedPlaceRow,
+      FavoriteRouteRow,
       PrefetchHooks Function()
     >;
 
@@ -2640,6 +3628,6 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$TripsTableTableManager get trips =>
       $$TripsTableTableManager(_db, _db.trips);
-  $$SavedPlacesTableTableManager get savedPlaces =>
-      $$SavedPlacesTableTableManager(_db, _db.savedPlaces);
+  $$FavoriteRoutesTableTableManager get favoriteRoutes =>
+      $$FavoriteRoutesTableTableManager(_db, _db.favoriteRoutes);
 }

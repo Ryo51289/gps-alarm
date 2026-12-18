@@ -1,20 +1,23 @@
-// W01-W13, W16-W18, W20-W22: screen 1 (T22 §9).
+// W01-W13, W16-W18, W20-W22: screen 1 (T22 §9; favorite routes since T47).
 import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:drift/drift.dart' show LazyDatabase;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/core/bridge/core_bridge.dart';
 import 'package:napstop/core/db/app_database.dart';
 import 'package:napstop/core/design/design.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/preferences/trip_settings.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
-import 'package:napstop/features/home/presentation/widgets/saved_place_tile.dart';
+import 'package:napstop/features/alarm_settings/domain/alarm_settings_args.dart';
+import 'package:napstop/features/favorites/presentation/widgets/favorite_route_tile.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_core_bridge.dart';
@@ -27,8 +30,12 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Finder _tile(SavedPlaceSlot slot) =>
-    find.byWidgetPredicate((w) => w is SavedPlaceTile && w.slot == slot);
+Finder _tile(FavoriteIcon slot) => find.byWidgetPredicate(
+  (w) => w is FavoriteRouteTile && w.route.icon == slot,
+);
+
+Future<List<FavoriteRoute>> _routes(AppHarness h) =>
+    h.read(favoriteRoutesRepositoryProvider).getAll();
 
 NapTone _badgeTone(WidgetTester tester, String label) => tester
     .widget<NapBadge>(
@@ -42,39 +49,39 @@ List<String> _badgeLabels(WidgetTester tester) => tester
     .toList();
 
 void main() {
-  testWidgets('W01 home with data', (tester) async {
+  testWidgets('W01 / FW01 home with data', (tester) async {
     await pumpAppHarness(tester, seed: seedW01);
     expect(find.text('Chào buổi tối'), findsOneWidget);
     expect(find.text('Hôm nay bạn xuống ở đâu?'), findsOneWidget);
     expect(find.text('Tìm ga, bến xe…'), findsOneWidget);
+    // T47: the routes come before the search field; no "Đã lưu" grid.
+    expect(
+      tester.getTopLeft(find.text('TUYẾN YÊU THÍCH')).dy,
+      lessThan(tester.getTopLeft(find.text('Tìm ga, bến xe…')).dy),
+    );
+    expect(find.text('ĐÃ LƯU'), findsNothing);
+    expect(
+      find.descendant(of: _tile(FavoriteIcon.home), matching: find.text('Nhà')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
-        of: _tile(SavedPlaceSlot.home),
-        matching: find.text('Nhà'),
+        of: _tile(FavoriteIcon.home),
+        matching: find.text('${kHomeAddress.name} · Theo mặc định'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: _tile(SavedPlaceSlot.home),
-        matching: find.text(kHomeAddress.name),
+        of: _tile(FavoriteIcon.hometown),
+        matching: find.text('${kHometown.name} · Theo mặc định'),
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: _tile(SavedPlaceSlot.hometown),
-        matching: find.text(kHometown.name),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: _tile(SavedPlaceSlot.work),
-        matching: find.text('Thêm'),
-      ),
-      findsOneWidget,
-    );
+    expect(_tile(FavoriteIcon.work), findsNothing);
+    final switches = tester.widgetList<Switch>(find.byType(Switch));
+    expect(switches.map((s) => s.value), [false, false]);
+    expect(find.text('Thêm tuyến'), findsOneWidget);
     expect(find.text('Ga Đồng Hới'), findsOneWidget);
     expect(find.text('Ga Huế'), findsOneWidget);
     expect(find.text('Tàu · Báo trước 15 phút'), findsNWidgets(2));
@@ -128,112 +135,124 @@ void main() {
     expect(h.bridge.callCount('startTrip'), 0);
   });
 
-  testWidgets('W04 saved place opens screen 3 without alarm', (tester) async {
+  testWidgets('W04 / FW02 tapping a route starts it and opens screen 4', (
+    tester,
+  ) async {
     final h = await pumpAppHarness(tester, seed: seedW01);
-    await _tap(tester, _tile(SavedPlaceSlot.home));
-    expect(h.location, AppRoutes.alarmSettings);
-    final draft = h.extra! as TripDraft;
-    expect(draft.source, DestinationSource.savedPlace);
-    expect(draft.alarm, isNull);
-    expect(draft.destination, kHomeAddress);
-    expect(h.bridge.callCount('startTrip'), 0);
+    await _tap(tester, _tile(FavoriteIcon.hometown));
+    expect(h.bridge.callCount('startTrip'), 1);
+    final call = h.bridge.startTripCalls.single;
+    expect(call.config.destinationName, kHometown.name);
+    expect(call.destLat, kHometown.lat);
+    expect(h.location, AppRoutes.tracking);
+    final row = (await h
+        .read(tripsRepositoryProvider)
+        .byId(call.config.tripId))!;
+    expect(row.source, DestinationSource.favoriteSwitch);
   });
 
-  testWidgets('W05 empty slot picks a destination and saves it', (
+  testWidgets('W05 / FW11 no route: empty card, "Thêm tuyến" saves one', (
     tester,
   ) async {
     TripDestination? next = kBenXeMyDinh;
-    var picks = 0;
-    final slots = <SavedPlaceSlot>[];
+    final labels = <String?>[];
     final h = await pumpAppHarness(
       tester,
       overrides: [
-        destinationPickerProvider.overrideWithValue((_, slot) async {
-          slots.add(slot);
-          picks++;
+        destinationPickerProvider.overrideWithValue((_, label) async {
+          labels.add(label);
           return next;
         }),
       ],
     );
-    await _tap(tester, _tile(SavedPlaceSlot.work));
-    expect(picks, 1);
+    expect(find.text('Bật báo thức bằng 1 chạm'), findsOneWidget);
+    await _tap(tester, find.text('Thêm tuyến'));
+    expect(labels, ['tuyến mới']);
     expect(h.location, AppRoutes.home);
-    expect(
-      find.descendant(
-        of: _tile(SavedPlaceSlot.work),
-        matching: find.text(kBenXeMyDinh.name),
-      ),
-      findsOneWidget,
-    );
-    final saved = await h
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.work);
-    expect(saved?.destination, kBenXeMyDinh);
-    expect(saved?.updatedAtMs, kHarnessNow.millisecondsSinceEpoch);
+    final saved = (await _routes(h)).single;
+    expect(saved.destination, kBenXeMyDinh);
+    expect(saved.icon, FavoriteIcon.home);
+    expect(saved.settings, isNull);
+    expect(saved.updatedAtMs, kHarnessNow.millisecondsSinceEpoch);
+    expect(find.text('Đã lưu tuyến Nhà'), findsOneWidget);
+    expect(_tile(FavoriteIcon.home), findsOneWidget);
 
     // Backing out of the picker changes nothing.
     next = null;
-    await _tap(tester, _tile(SavedPlaceSlot.hometown));
-    expect(picks, 2);
-    expect(
-      await h.read(savedPlacesRepositoryProvider).get(SavedPlaceSlot.hometown),
-      isNull,
-    );
-    // T23.7 H1: the picker is told which slot it fills.
-    expect(slots, [SavedPlaceSlot.work, SavedPlaceSlot.hometown]);
+    await _tap(tester, find.text('Thêm tuyến'));
+    expect(await _routes(h), hasLength(1));
+
+    // The same destination again: already a route.
+    next = kBenXeMyDinh;
+    await _tap(tester, find.text('Thêm tuyến'));
+    expect(find.text('Đã là tuyến yêu thích'), findsOneWidget);
+    expect(await _routes(h), hasLength(1));
+    expect(h.bridge.callCount('startTrip'), 0);
   });
 
-  testWidgets('W06 long press: remove, undo, change', (tester) async {
-    final slots = <SavedPlaceSlot>[];
+  testWidgets('W06 / FW12 long press: delete, undo, edit destination', (
+    tester,
+  ) async {
+    final labels = <String?>[];
     final h = await pumpAppHarness(
       tester,
       seed: seedW01,
       overrides: [
-        destinationPickerProvider.overrideWithValue((_, slot) async {
-          slots.add(slot);
+        destinationPickerProvider.overrideWithValue((_, label) async {
+          labels.add(label);
           return kGaHue;
         }),
       ],
     );
-    Finder homeName(String name) => find.descendant(
-      of: _tile(SavedPlaceSlot.home),
-      matching: find.text(name),
+    Finder homeText(String text) => find.descendant(
+      of: _tile(FavoriteIcon.home),
+      matching: find.text(text),
     );
 
-    await tester.longPress(_tile(SavedPlaceSlot.home));
+    await tester.longPress(_tile(FavoriteIcon.home));
     await tester.pumpAndSettle();
-    expect(find.text('Đổi địa điểm'), findsOneWidget);
-    await tester.tap(find.text('Xoá'));
+    expect(find.text('Bắt đầu với cài đặt khác'), findsOneWidget);
+    expect(find.text('Sửa tuyến'), findsOneWidget);
+    await tester.tap(find.text('Xoá tuyến'));
     await tester.pumpAndSettle();
-    expect(homeName('Thêm'), findsOneWidget);
+    expect(_tile(FavoriteIcon.home), findsNothing);
     expect(find.text('Đã xoá Nhà'), findsOneWidget);
 
     await tester.tap(find.text('Hoàn tác'));
     await tester.pumpAndSettle();
-    expect(homeName(kHomeAddress.name), findsOneWidget);
-    final restored = await h
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.home);
-    expect(restored?.destination, kHomeAddress);
+    expect(homeText('${kHomeAddress.name} · Theo mặc định'), findsOneWidget);
+    final routes = await _routes(h);
+    expect(routes.first.destination, kHomeAddress);
+    expect(routes.first.position, 0);
 
-    await tester.longPress(_tile(SavedPlaceSlot.home));
+    await tester.longPress(_tile(FavoriteIcon.home));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Đổi địa điểm'));
+    await tester.tap(find.text('Sửa tuyến'));
     await tester.pumpAndSettle();
-    expect(homeName(kGaHue.name), findsOneWidget);
+    expect(homeText('${kGaHue.name} · Theo mặc định'), findsOneWidget);
     expect(h.location, AppRoutes.home);
-    // T23.7 H1: "Đổi địa điểm" picks into the long-pressed slot.
-    expect(slots, [SavedPlaceSlot.home]);
+    // T23.7 H1: the picker is told which route it fills.
+    expect(labels, ['Nhà']);
+    expect(h.bridge.callCount('startTrip'), 0);
   });
 
-  testWidgets('W06b empty tiles have no long-press sheet', (tester) async {
-    await pumpAppHarness(tester);
-    await tester.longPress(_tile(SavedPlaceSlot.home));
+  testWidgets('FW12b "Bắt đầu với cài đặt khác": screen 3 prefilled', (
+    tester,
+  ) async {
+    final h = await pumpAppHarness(tester, seed: seedW01);
+    await tester.longPress(_tile(FavoriteIcon.home));
     await tester.pumpAndSettle();
-    expect(find.text('Đổi địa điểm'), findsNothing);
+    await tester.tap(find.text('Bắt đầu với cài đặt khác'));
+    await tester.pumpAndSettle();
+    expect(h.location, AppRoutes.alarmSettings);
+    final args = h.extra! as AlarmSettingsArgs;
+    expect(args.draft.source, DestinationSource.favorite);
+    expect(args.draft.destination, kHomeAddress);
+    expect(args.preset, TripSettings.defaults);
+    expect(h.bridge.callCount('startTrip'), 0);
   });
 
-  testWidgets('review #4: saved places loading: no tappable "Thêm"', (
+  testWidgets('review #4 / FW08 routes loading: nothing tappable', (
     tester,
   ) async {
     final open = Completer<void>();
@@ -254,32 +273,25 @@ void main() {
         }),
       ],
     );
-    expect(find.text('Thêm'), findsNothing);
-    for (final slot in SavedPlaceSlot.values) {
-      final tile = tester.widget<SavedPlaceTile>(_tile(slot));
-      expect(tile.loading, isTrue);
-      expect(tile.onTap, isNull);
-    }
-    final handle = tester.ensureSemantics();
-    final semantics = tester.getSemantics(_tile(SavedPlaceSlot.home));
-    expect(semantics.label, 'Nhà');
-    expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
-    handle.dispose();
-    await tester.tap(_tile(SavedPlaceSlot.home));
-    await tester.pumpAndSettle();
+    expect(find.text('Thêm tuyến'), findsNothing);
+    expect(find.byType(FavoriteRouteTile), findsNothing);
+    expect(find.byType(Switch), findsNothing);
     expect(picks, 0);
 
     open.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Thêm'), findsNWidgets(3));
-    await tester.tap(_tile(SavedPlaceSlot.home));
-    await tester.pumpAndSettle();
+    expect(find.text('Thêm tuyến'), findsOneWidget);
+    await _tap(tester, find.text('Thêm tuyến'));
     expect(picks, 1);
   });
 
   testWidgets('W07 empty database', (tester) async {
     await pumpAppHarness(tester);
-    expect(find.text('Thêm'), findsNWidgets(3));
+    expect(find.text('Bật báo thức bằng 1 chạm'), findsOneWidget);
+    expect(
+      find.text('Lưu tuyến hay đi, lần sau chỉ cần bật công tắc.'),
+      findsOneWidget,
+    );
     expect(
       find.text('Chưa có chuyến nào. Tìm ga hoặc bến xe để bắt đầu.'),
       findsOneWidget,
@@ -462,16 +474,15 @@ void main() {
     });
   }
 
-  testWidgets('W17 text scale 2.0: no overflow, equal tile heights', (
-    tester,
-  ) async {
+  testWidgets('W17 text scale 2.0: no overflow, rows ≥ 64 px', (tester) async {
     await pumpAppHarness(tester, seed: seedW01, textScale: 2);
     expect(tester.takeException(), isNull);
-    final heights = SavedPlaceSlot.values
-        .map((s) => tester.getSize(_tile(s)).height)
-        .toSet();
-    expect(heights, hasLength(1));
-    expect(heights.single, greaterThanOrEqualTo(kSavedPlaceTileMinHeight));
+    for (final s in [FavoriteIcon.home, FavoriteIcon.hometown]) {
+      expect(
+        tester.getSize(_tile(s)).height,
+        greaterThanOrEqualTo(kFavoriteRowMinHeight),
+      );
+    }
     await tester.drag(
       find.byType(SingleChildScrollView),
       const Offset(0, -3000),
@@ -481,16 +492,24 @@ void main() {
     expect(find.text('Sẵn sàng cho chuyến đi'), findsOneWidget);
   });
 
-  testWidgets('W18 semantics of tiles and headers', (tester) async {
+  testWidgets('W18 / FA01 semantics of routes and headers', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpAppHarness(tester, seed: seedW01);
-    final home = tester.getSemantics(_tile(SavedPlaceSlot.home));
-    expect(home.label, 'Nhà, ${kHomeAddress.name}');
+    final home = tester.getSemantics(_tile(FavoriteIcon.home));
+    expect(home.label, 'Nhà, ${kHomeAddress.name}, Theo mặc định');
     expect(home.flagsCollection.isButton, isTrue);
-    expect(home.hintOverrides?.onLongPressHint, 'Sửa hoặc xoá');
-    final work = tester.getSemantics(_tile(SavedPlaceSlot.work));
-    expect(work.label, 'Thêm Công ty');
-    expect(work.hintOverrides?.onLongPressHint, isNull);
+    expect(home.flagsCollection.isToggled, Tristate.isFalse);
+    expect(home.hintOverrides?.onTapHint, 'Chạm hai lần để bắt đầu theo dõi');
+    expect(
+      home
+          .getSemanticsData()
+          .customSemanticsActionIds!
+          .map((id) => CustomSemanticsAction.getAction(id)!.label)
+          // The tap-hint override is an unlabeled action.
+          .nonNulls
+          .toList(),
+      ['Bắt đầu với cài đặt khác', 'Sửa tuyến', 'Xoá tuyến'],
+    );
     expect(find.bySemanticsLabel('Hôm nay bạn xuống ở đâu?'), findsOneWidget);
     expect(
       tester
@@ -499,7 +518,7 @@ void main() {
           .isHeader,
       isTrue,
     );
-    for (final header in ['Đã lưu', 'Chuyến gần đây']) {
+    for (final header in ['Tuyến yêu thích', 'Chuyến gần đây']) {
       expect(
         tester
             .getSemantics(find.bySemanticsLabel(header))
@@ -560,7 +579,7 @@ void main() {
     expect(_badgeTone(tester, 'Chưa kiểm tra được âm báo'), NapTone.warning);
   });
 
-  testWidgets('W22 database error: tiles locked, search still works', (
+  testWidgets('W22 database error: routes message, search still works', (
     tester,
   ) async {
     final broken = AppDatabase(
@@ -568,18 +587,15 @@ void main() {
     );
     final h = await pumpAppHarness(tester, db: broken);
     expect(find.text('Không đọc được chuyến gần đây.'), findsOneWidget);
-    for (final slot in SavedPlaceSlot.values) {
-      expect(tester.widget<SavedPlaceTile>(_tile(slot)).onTap, isNull);
-    }
+    expect(find.text('Không đọc được tuyến yêu thích.'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
     expect(find.text('Sẵn sàng cho chuyến đi'), findsOneWidget);
     await _tap(tester, find.text('Tìm ga, bến xe…'));
     expect(h.location, AppRoutes.destination);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('saving a place fails: snack bar, tile unchanged', (
-    tester,
-  ) async {
+  testWidgets('saving a route fails: snack bar, no route', (tester) async {
     await pumpAppHarness(
       tester,
       overrides: [
@@ -593,14 +609,8 @@ void main() {
         ),
       ],
     );
-    await _tap(tester, _tile(SavedPlaceSlot.home));
-    expect(find.text('Không lưu được. Thử lại sau.'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: _tile(SavedPlaceSlot.home),
-        matching: find.text('Thêm'),
-      ),
-      findsOneWidget,
-    );
+    await _tap(tester, find.text('Thêm tuyến'));
+    expect(find.text('Chưa lưu được tuyến. Thử lại sau.'), findsOneWidget);
+    expect(find.byType(FavoriteRouteTile), findsNothing);
   });
 }

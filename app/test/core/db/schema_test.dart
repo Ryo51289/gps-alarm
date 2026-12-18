@@ -1,4 +1,4 @@
-// R01: schema v1 (T22 §5.2) and its committed snapshot.
+// R01: schema (T22 §5.2; v2 since T47 §6) and its committed snapshots.
 import 'dart:convert';
 import 'dart:io';
 
@@ -29,7 +29,7 @@ void main() {
   tearDown(() => db.close());
 
   test('R01 trips columns, types, nullability, primary key', () async {
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
     // (type, nullable, primary key)
     expect(await _columns(db, 'trips'), {
       'id': ('TEXT', false, true),
@@ -58,16 +58,30 @@ void main() {
     });
   });
 
-  test('R01 saved_places columns', () async {
-    expect(await _columns(db, 'saved_places'), {
-      'slot': ('TEXT', false, true),
-      'name': ('TEXT', false, false),
-      'detail': ('TEXT', true, false),
-      'kind': ('TEXT', false, false),
-      'lat': ('REAL', false, false),
-      'lng': ('REAL', false, false),
+  test('T47 favorite_routes columns, no saved_places', () async {
+    expect(await _columns(db, 'favorite_routes'), {
+      'id': ('TEXT', false, true),
+      'position': ('INTEGER', false, false),
+      'label': ('TEXT', true, false),
+      'icon': ('TEXT', false, false),
+      'dest_name': ('TEXT', false, false),
+      'dest_detail': ('TEXT', true, false),
+      'dest_kind': ('TEXT', false, false),
+      'dest_lat': ('REAL', false, false),
+      'dest_lng': ('REAL', false, false),
+      'vehicle_hint': ('TEXT', true, false),
+      'mode': ('TEXT', true, false),
+      'distance_threshold_m': ('INTEGER', true, false),
+      'time_threshold_min': ('INTEGER', true, false),
+      'smart_target_min': ('INTEGER', true, false),
+      'pre_alert_enabled': ('INTEGER', true, false),
+      'alarm_style': ('TEXT', true, false),
+      'dismiss_method': ('TEXT', true, false),
+      'created_at': ('INTEGER', false, false),
       'updated_at': ('INTEGER', false, false),
+      'last_used_at': ('INTEGER', true, false),
     });
+    expect(await _columns(db, 'saved_places'), isEmpty);
   });
 
   test('R01 index on trips.started_at', () async {
@@ -82,23 +96,30 @@ void main() {
     expect(info.map((r) => r.read<String>('name')), ['started_at']);
   });
 
-  test('R01 drift_schema_v1.json is committed with both tables', () {
-    final file = File('drift_schemas/app/drift_schema_v1.json');
-    expect(file.existsSync(), isTrue);
-    final text = file.readAsStringSync();
-    final json = jsonDecode(text) as Map<String, dynamic>;
-    expect(json, isNotEmpty);
+  test('R01 drift_schema_v1.json is committed with both v1 tables', () {
+    final text = File('drift_schemas/app/drift_schema_v1.json')
+        .readAsStringSync();
+    expect(jsonDecode(text) as Map<String, dynamic>, isNotEmpty);
     expect(text, contains('"trips"'));
     expect(text, contains('"saved_places"'));
     expect(text, contains('"simulated"'));
     expect(text, contains('"result"'));
-    // Only one schema version so far.
+  });
+
+  test('T47 drift_schema_v2.json is committed: trips + favorite_routes', () {
+    final text = File('drift_schemas/app/drift_schema_v2.json')
+        .readAsStringSync();
+    expect(jsonDecode(text) as Map<String, dynamic>, isNotEmpty);
+    expect(text, contains('"trips"'));
+    expect(text, contains('"favorite_routes"'));
+    expect(text, isNot(contains('"saved_places"')));
     expect(
       Directory('drift_schemas/app')
           .listSync()
           .map((e) => e.uri.pathSegments.last)
-          .where((n) => n.startsWith('drift_schema_v')),
-      ['drift_schema_v1.json'],
+          .where((n) => n.startsWith('drift_schema_v'))
+          .toSet(),
+      {'drift_schema_v1.json', 'drift_schema_v2.json'},
     );
   });
 }

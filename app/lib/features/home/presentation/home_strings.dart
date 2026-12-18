@@ -1,5 +1,4 @@
 import 'package:napstop/core/bridge/core_api.g.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/features/home/domain/greeting.dart';
 import 'package:napstop/features/home/domain/readiness.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
@@ -11,12 +10,6 @@ extension HomeStrings on AppLocalizations {
     Greeting.noon => homeGreetingNoon,
     Greeting.afternoon => homeGreetingAfternoon,
     Greeting.evening => homeGreetingEvening,
-  };
-
-  String slotLabel(SavedPlaceSlot slot) => switch (slot) {
-    SavedPlaceSlot.home => homeSlotHome,
-    SavedPlaceSlot.hometown => homeSlotHometown,
-    SavedPlaceSlot.work => homeSlotWork,
   };
 
   /// Null for [VehicleKindMsg.unknown].

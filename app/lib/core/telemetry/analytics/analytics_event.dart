@@ -60,7 +60,9 @@ enum DestSourceTag implements WireEnum {
   places('places'),
   mapPin('map_pin'),
   savedPlace('saved_place'),
-  recentTrip('recent_trip');
+  recentTrip('recent_trip'),
+  favorite('favorite'),
+  favoriteSwitch('favorite_switch');
 
   new(this.wire);
 

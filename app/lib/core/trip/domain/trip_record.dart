@@ -140,11 +140,18 @@ List<TripRecord> latestPerDestination(
     if (out.length >= limit) {
       break;
     }
-    final d = r.destination;
-    final key = (d.name, (d.lat * 1e4).round(), (d.lng * 1e4).round());
-    if (seen.add(key)) {
+    if (seen.add(destinationKey(r.destination))) {
       out.add(r);
     }
   }
   return out;
 }
+
+/// Identity of a destination (D11, T47 D10): the name plus the coordinates
+/// rounded to 4 decimals (about 11 m).
+(String, int, int) destinationKey(TripDestination d) =>
+    destinationKeyOf(d.name, d.lat, d.lng);
+
+/// [destinationKey] from raw columns (the v1 → v2 migration, T47 §6).
+(String, int, int) destinationKeyOf(String name, double lat, double lng) =>
+    (name, (lat * 1e4).round(), (lng * 1e4).round());

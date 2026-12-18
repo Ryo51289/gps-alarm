@@ -194,6 +194,17 @@ target 35+, nên báo ngay sau reboot dùng `systemExempted` (T16).
 
 Không bật `audio` background mode. Critical Alerts chỉ dùng nếu Apple duyệt entitlement; demo không phụ thuộc (S5 F10).
 
+**Phát hành iOS (T40.1, ADR-005).** App đứng tên team Apple Developer của người bạn; CI (`.github/workflows/ios-testflight.yml`)
+archive, ký và tải lên TestFlight bằng `xcodebuild` + App Store Connect API key.
+- Bundle id khai một chỗ: `app/ios/Flutter/AppIdentity.xcconfig` (`NAPSTOP_BUNDLE_ID = app.napstop`, extension
+  `$(NAPSTOP_BUNDLE_ID).LiveActivity`). Team ID không vào repo: CI sinh `app/ios/Flutter/Signing.xcconfig` (gitignore).
+- Entitlement duy nhất: Time Sensitive (`app/ios/Runner/Runner.entitlements`, chỉ Runner). AlarmKit, Live Activity, vị trí
+  nền chỉ cần khoá Info.plist, không có entitlement.
+- Info.plist có `ITSAppUsesNonExemptEncryption = false`. Bản phát hành không có `NAPSTOP_DIAG`, dart-define `NAPSTOP_*`, khoá
+  chia sẻ tệp hay quyền Always (`app/ios/scripts/release-ci-check.sh` R1–R9); IPA chẩn đoán của `ios-compile.yml` thêm lại
+  khoá chia sẻ tệp (`diag-file-sharing.sh`).
+- Flavor/scheme iOS `dev`/`prod`: T40.2.
+
 ### 7.3 Quy tắc bắt đầu chuyến
 
 `startTrip` chỉ chạy khi có vị trí ("Khi dùng ứng dụng" hoặc cao hơn) + chính xác + định vị bật + ít nhất một kênh báo thức

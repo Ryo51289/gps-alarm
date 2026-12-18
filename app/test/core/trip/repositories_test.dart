@@ -1,5 +1,5 @@
-// R02-R05: repositories over an in-memory database, and the database
-// directory.
+// R02-R05 (R02 = T47 FR01-FR06): repositories over an in-memory database,
+// and the database directory.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
@@ -7,9 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/core/bridge/core_api.g.dart';
 import 'package:napstop/core/db/app_database.dart';
 import 'package:napstop/core/db/connection.dart';
-import 'package:napstop/core/trip/data/saved_places_repository.dart';
+import 'package:napstop/core/preferences/trip_settings.dart';
+import 'package:napstop/core/trip/data/favorite_routes_repository.dart';
 import 'package:napstop/core/trip/data/trips_repository.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/domain/trip_record.dart';
@@ -24,70 +25,228 @@ void main() {
   setUp(() => db = memoryDatabase());
   tearDown(() => db.close());
 
-  group('R02 SavedPlacesRepository', () {
-    test('watchAll follows upsert, remove and restore', () async {
-      var now = DateTime.utc(2026, 11, 2, 12);
-      final repo = DriftSavedPlacesRepository(db, clock: () => now);
-      final emissions = <Map<SavedPlaceSlot, SavedPlace>>[];
-      final sub = repo.watchAll().listen(emissions.add);
-      addTearDown(sub.cancel);
-      await pumpEventQueue();
+  group('R02 / T47 FavoriteRoutesRepository', () {
+    var ids = 0;
+    var now = DateTime.utc(2026, 12, 16, 8);
+    DriftFavoriteRoutesRepository repo() => DriftFavoriteRoutesRepository(
+      db,
+      newId: () => 'id${++ids}',
+      clock: () => now,
+    );
+    const ownSettings = TripSettings(
+      mode: AlarmModeMsg.time,
+      distanceThresholdM: 1000,
+      timeThresholdMin: 30,
+      preAlertEnabled: false,
+      alarmStyle: AlarmStyle.vibrateOnly,
+      dismissMethod: DismissMethodMsg.math,
+      smartTargetMin: 10,
+    );
+    FavoriteRouteInput input(
+      TripDestination d, {
+      FavoriteIcon icon = FavoriteIcon.star,
+      TripSettings? settings,
+      String? label,
+    }) => FavoriteRouteInput(
+      icon: icon,
+      destination: d,
+      settings: settings,
+      label: label,
+    );
 
-      SavedPlace place(SavedPlaceSlot slot, TripDestination d, DateTime at) =>
-          SavedPlace(
-            slot: slot,
-            destination: d,
-            updatedAtMs: at.millisecondsSinceEpoch,
-          );
-
-      final t1 = now;
-      await repo.upsert(SavedPlaceSlot.home, kGaDongHoi);
-      await pumpEventQueue();
-      now = DateTime.utc(2026, 11, 2, 13);
-      final t2 = now;
-      await repo.upsert(SavedPlaceSlot.home, kGaHue);
-      await pumpEventQueue();
-      await repo.upsert(SavedPlaceSlot.work, kHomeAddress);
-      await pumpEventQueue();
-      final oldWork = await repo.get(SavedPlaceSlot.work);
-      await repo.remove(SavedPlaceSlot.work);
-      await pumpEventQueue();
-      await repo.restore(oldWork!);
-      await pumpEventQueue();
-
-      final a = place(SavedPlaceSlot.home, kGaDongHoi, t1);
-      final b = place(SavedPlaceSlot.home, kGaHue, t2);
-      final c = place(SavedPlaceSlot.work, kHomeAddress, t2);
-      expect(emissions, [
-        <SavedPlaceSlot, SavedPlace>{},
-        {SavedPlaceSlot.home: a},
-        {SavedPlaceSlot.home: b},
-        {SavedPlaceSlot.home: b, SavedPlaceSlot.work: c},
-        {SavedPlaceSlot.home: b},
-        {SavedPlaceSlot.home: b, SavedPlaceSlot.work: c},
-      ]);
-      expect(await repo.get(SavedPlaceSlot.hometown), isNull);
+    setUp(() {
+      ids = 0;
+      now = DateTime.utc(2026, 12, 16, 8);
     });
 
-    test('invalid destination: ArgumentError without the value', () async {
-      final repo = DriftSavedPlacesRepository(db);
+    test('FR01 save 3, remove the middle, restore it in place', () async {
+      final r = repo();
+      final emissions = <List<String>>[];
+      final sub = r.watchAll().listen(
+        (routes) => emissions.add([for (final x in routes) x.id]),
+      );
+      await r.save(input(kGaDongHoi, icon: FavoriteIcon.home));
+      await r.save(input(kGaHue, settings: ownSettings, label: ' Về quê '));
+      await r.save(input(kBenXeMyDinh, icon: FavoriteIcon.work));
+      final middle = (await r.byId('id2'))!;
+      expect(middle.position, 1);
+      expect(middle.label, 'Về quê');
+      expect(middle.settings, ownSettings);
+      expect(middle.createdAtMs, now.millisecondsSinceEpoch);
+      await r.remove('id2');
+      var all = await r.watchAll().first;
+      expect(all.map((x) => (x.id, x.position)), [('id1', 0), ('id3', 1)]);
+      await r.restore(middle);
+      all = await r.watchAll().first;
+      expect(all.map((x) => (x.id, x.position)), [
+        ('id1', 0),
+        ('id2', 1),
+        ('id3', 2),
+      ]);
+      expect(all[1], middle);
+      await pumpEventQueue();
+      expect(emissions.last, ['id1', 'id2', 'id3']);
+      await sub.cancel();
+    });
+
+    test(
+      'FR02 same destination without id updates the existing route',
+      () async {
+        final r = repo();
+        final a = await r.save(input(kGaDongHoi, icon: FavoriteIcon.home));
+        expect(a.kind, FavoriteSaveKind.inserted);
+        // Same name, coordinates within 0.00004°.
+        const near = TripDestination(
+          name: 'Ga Đồng Hới',
+          lat: 17.47834,
+          lng: 106.60026,
+          kind: DestinationKind.train,
+        );
+        final b = await r.save(input(near, settings: ownSettings));
+        expect(b, (id: a.id, kind: FavoriteSaveKind.updated));
+        final all = await r.watchAll().first;
+        expect(all.single.id, a.id);
+        expect(all.single.settings, ownSettings);
+        expect((await r.byDestination(kGaDongHoi))?.id, a.id);
+        expect(await r.byDestination(kGaHue), isNull);
+      },
+    );
+
+    test('FR02b edit onto the destination of another route merges', () async {
+      final r = repo();
+      await r.save(input(kGaDongHoi));
+      final hue = await r.save(input(kGaHue, icon: FavoriteIcon.work));
+      final res = await r.save(
+        input(kGaDongHoi, icon: FavoriteIcon.work),
+        id: hue.id,
+      );
+      expect(res, (id: hue.id, kind: FavoriteSaveKind.mergedIntoExisting));
+      final all = await r.watchAll().first;
+      expect(all.map((x) => (x.id, x.position)), [(hue.id, 0)]);
+      expect(all.single.destination, kGaDongHoi);
+    });
+
+    test('FR03 home icon taken: the other route becomes star', () async {
+      final r = repo();
+      final a = await r.save(input(kGaDongHoi, icon: FavoriteIcon.home));
+      final b = await r.save(input(kGaHue, icon: FavoriteIcon.home));
+      expect((await r.byId(a.id))!.icon, FavoriteIcon.star);
+      expect((await r.byId(b.id))!.icon, FavoriteIcon.home);
+    });
+
+    test('FR04 10 routes: the 11th throws, nothing changes', () async {
+      final r = repo();
+      for (var i = 0; i < kMaxFavoriteRoutes; i++) {
+        await r.save(
+          input(
+            TripDestination(
+              name: 'Ga $i',
+              lat: 10.0 + i,
+              lng: 106,
+              kind: DestinationKind.train,
+            ),
+          ),
+        );
+      }
+      final before = await r.watchAll().first;
+      await expectLater(
+        r.save(input(kGaHue)),
+        throwsA(isA<FavoriteLimitException>()),
+      );
+      expect(await r.watchAll().first, before);
+      // Updating one of them still works.
+      final upd = await r.save(input(before.first.destination, label: 'X'));
+      expect(upd.kind, FavoriteSaveKind.updated);
+    });
+
+    test('FR05 invalid input → ArgumentError without values', () async {
+      final r = repo();
       const bad = TripDestination(
         name: 'Secret Place',
         lat: 91,
         lng: 0,
         kind: DestinationKind.pin,
       );
-      await expectLater(
-        repo.upsert(SavedPlaceSlot.home, bad),
-        throwsA(
-          isA<ArgumentError>().having(
-            (e) => e.toString(),
-            'toString',
-            allOf(isNot(contains('Secret')), isNot(contains('91'))),
+      for (final call in [
+        () => r.save(input(bad)),
+        () => r.save(input(kGaHue, label: '   ')),
+        () => r.save(input(kGaHue, label: 'x' * 41)),
+        () => r.save(
+          input(kGaHue, settings: ownSettings.copyWith(timeThresholdMin: 99)),
+        ),
+        () => r.save(input(kGaHue), id: 'missing'),
+      ]) {
+        await expectLater(
+          call,
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.toString(),
+              'toString',
+              allOf(isNot(contains('Secret')), isNot(contains('91'))),
+            ),
           ),
+        );
+      }
+      expect(await r.watchAll().first, isEmpty);
+    });
+
+    test('FR05 partial or unknown settings columns read as defaults', () async {
+      final r = repo();
+      final a = await r.save(input(kGaDongHoi, settings: ownSettings));
+      final b = await r.save(input(kGaHue, settings: ownSettings));
+      await db.customUpdate(
+        "UPDATE favorite_routes SET alarm_style = 'laser' WHERE id = ?",
+        variables: [Variable.withString(a.id)],
+      );
+      await db.customUpdate(
+        'UPDATE favorite_routes SET dismiss_method = NULL WHERE id = ?',
+        variables: [Variable.withString(b.id)],
+      );
+      expect((await r.byId(a.id))!.settings, isNull);
+      expect((await r.byId(b.id))!.settings, isNull);
+    });
+
+    test('FR06 reorder: permutation only', () async {
+      final r = repo();
+      await r.save(input(kGaDongHoi));
+      await r.save(input(kGaHue));
+      await r.save(input(kBenXeMyDinh));
+      for (final bad in [
+        ['id1', 'id2'],
+        ['id1', 'id2', 'id3', 'id4'],
+        ['id1', 'id1', 'id2'],
+      ]) {
+        await expectLater(r.reorder(bad), throwsArgumentError);
+      }
+      await r.reorder(['id3', 'id1', 'id2']);
+      final all = await r.watchAll().first;
+      expect(all.map((x) => (x.id, x.position)), [
+        ('id3', 0),
+        ('id1', 1),
+        ('id2', 2),
+      ]);
+    });
+
+    test('markUsed sets last used; unknown id is a no-op', () async {
+      final r = repo();
+      await r.save(input(kGaHue));
+      await r.markUsed('id1', 42);
+      await r.markUsed('nope', 43);
+      expect((await r.byId('id1'))!.lastUsedAtMs, 42);
+    });
+
+    test('vehicle hint: null follows the kind, a stored one wins', () async {
+      final r = repo();
+      await r.save(
+        const FavoriteRouteInput(
+          icon: FavoriteIcon.star,
+          destination: kBenXeMyDinh,
+          vehicleHint: VehicleKindMsg.bus,
         ),
       );
-      expect(await repo.get(SavedPlaceSlot.home), isNull);
+      await r.save(input(kGaHue));
+      expect((await r.byId('id1'))!.vehicleHint, VehicleKindMsg.bus);
+      expect((await r.byId('id2'))!.vehicleHint, VehicleKindMsg.train);
     });
   });
 

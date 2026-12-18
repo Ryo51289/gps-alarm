@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:napstop/core/design/design.dart';
 import 'package:napstop/core/format/distance_format.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/features/destination/domain/destination_logic.dart';
 import 'package:napstop/features/destination/domain/station.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
@@ -20,12 +19,6 @@ extension DestinationStrings on AppLocalizations {
     DestinationFilter.train => destinationFilterTrain,
     DestinationFilter.coach => destinationFilterCoach,
     DestinationFilter.busStop => destinationFilterBusStop,
-  };
-
-  String savedSlotLabel(SavedPlaceSlot slot) => switch (slot) {
-    SavedPlaceSlot.home => homeSlotHome,
-    SavedPlaceSlot.hometown => homeSlotHometown,
-    SavedPlaceSlot.work => homeSlotWork,
   };
 
   /// "Ga tàu · Quảng Trị", with "· cách 402 km" when [meters] is known. A
