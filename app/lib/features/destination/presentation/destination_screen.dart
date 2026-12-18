@@ -9,7 +9,8 @@ import 'package:napstop/core/design/design.dart';
 import 'package:napstop/core/format/distance_format.dart';
 import 'package:napstop/core/map/map_geometry.dart';
 import 'package:napstop/core/map/map_wire.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/data/favorite_routes_repository.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
@@ -26,7 +27,9 @@ import 'package:napstop/features/destination/presentation/widgets/leave_save_dia
 import 'package:napstop/features/destination/presentation/widgets/map_unavailable_placeholder.dart';
 import 'package:napstop/features/destination/presentation/widgets/offline_section.dart';
 import 'package:napstop/features/destination/presentation/widgets/save_place_sheet.dart';
-import 'package:napstop/features/home/presentation/home_providers.dart';
+import 'package:napstop/features/favorites/data/favorite_providers.dart';
+import 'package:napstop/features/favorites/domain/favorite_logic.dart';
+import 'package:napstop/features/favorites/presentation/favorite_strings.dart';
 import 'package:napstop/l10n/gen/app_localizations.dart';
 
 /// Panel sizes, fractions of the area between the search bar and the bottom
@@ -44,16 +47,16 @@ const double _kBadgeHeight = 32;
 
 /// Screen 2 "Chọn điểm đến" (T23 §9, §10). With [pickMode] (`?mode=pick`)
 /// confirming pops the `TripDestination` instead of opening screen 3.
-/// With [pickSlot] (T23.7) the button reads `Lưu vào <slot>` and Back with a
-/// pending choice asks first.
+/// With [pickSaveLabel] (T23.7, T47 §5) the button reads
+/// `Lưu vào <saveLabel>` and Back with a pending choice asks first.
 class DestinationScreen extends ConsumerStatefulWidget {
-  const new({this.pickMode = false, this.pickSlot, super.key})
-    : assert(pickSlot == null || pickMode, 'pickSlot needs pickMode');
+  const new({this.pickMode = false, this.pickSaveLabel, super.key})
+    : assert(pickSaveLabel == null || pickMode, 'pickSaveLabel needs pickMode');
 
   final bool pickMode;
 
-  /// Saved place slot the pick goes into; only in [pickMode].
-  final SavedPlaceSlot? pickSlot;
+  /// Name of the favorite route the pick goes into; only in [pickMode].
+  final String? pickSaveLabel;
 
   @override
   ConsumerState<DestinationScreen> createState() => _DestinationScreenState();
@@ -305,8 +308,8 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
     _controller.cancelPending();
     _navigating = true;
     if (widget.pickMode) {
-      // No destination_selected here: screen 1 logs it when the saved place
-      // is used (T23 §3).
+      // No destination_selected here: screen 1 logs it when the route is
+      // used (T23 §3).
       context.pop(destination);
       return;
     }
@@ -314,19 +317,20 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
     unawaited(_openAlarmSettings(destination, selection.source));
   }
 
-  /// T23.7: Back with a pending choice for a slot asks `Lưu vào <slot>?`.
+  /// T23.7: Back with a pending choice for a route asks
+  /// `Lưu vào <saveLabel>?`.
   /// Save = the confirm button; discard = leave with null; dismissed = stay.
   Future<void> _askLeave() async {
-    final slot = widget.pickSlot;
+    final target = widget.pickSaveLabel;
     final selection = ref.read(_provider).selection;
-    if (_asking || slot == null || selection == null || _navigating) {
+    if (_asking || target == null || selection == null || _navigating) {
       return;
     }
     _asking = true;
     _focus.unfocus();
     final choice = await showLeaveSaveDialog(
       context,
-      slotLabel: AppLocalizations.of(context).savedSlotLabel(slot),
+      slotLabel: target,
       destinationName: selection.destination.name,
     );
     _asking = false;
@@ -337,7 +341,7 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
       case LeaveSaveChoice.save:
         // A pending address resolve may have replaced the choice while the
         // dialog was up: never save a point other than the one it named.
-        // Stay on screen 2, where the new choice and "Lưu vào <slot>" show.
+        // Stay on screen 2, where the new choice and "Lưu vào <target>" show.
         if (ref.read(_provider).selection != selection) {
           break;
         }
@@ -367,21 +371,39 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
     }
   }
 
+  /// "Lưu" (T23 §10, T47 §4): into Nhà/Quê/Công ty or a new route.
   Future<void> _save() async {
     final selection = ref.read(_provider).selection;
     if (selection == null) {
       return;
     }
     final l = AppLocalizations.of(context);
-    final current = ref.read(savedPlacesProvider).value ?? const {};
-    final slot = await showSavePlaceSheet(context, current);
-    if (slot == null || !mounted) {
+    final routes = ref.read(favoriteRoutesProvider).value ?? const [];
+    final limit = ref.read(favoriteLimitProvider);
+    final destination = selection.destination;
+    final key = destinationKey(destination);
+    final canAdd =
+        routes.length < limit ||
+        routes.any((r) => destinationKey(r.destination) == key);
+    final icon = await showSavePlaceSheet(
+      context,
+      routes: routes,
+      canAdd: canAdd,
+      limit: limit,
+    );
+    if (icon == null || !mounted) {
       return;
     }
+    final plan = saveFromPicker(routes, icon, destination);
     try {
       await ref
-          .read(savedPlacesRepositoryProvider)
-          .upsert(slot, selection.destination);
+          .read(favoriteRoutesRepositoryProvider)
+          .save(plan.input, id: plan.id);
+    } on FavoriteLimitException {
+      if (mounted) {
+        _showSnack(l.favLimitReached(limit));
+      }
+      return;
     } on Object {
       if (mounted) {
         _showSnack(l.homeSaveFailed);
@@ -389,7 +411,12 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
       return;
     }
     if (mounted) {
-      _showSnack(l.destinationSaved(l.savedSlotLabel(slot)));
+      final name =
+          plan.input.label ??
+          (plan.input.icon == FavoriteIcon.star
+              ? plan.input.destination.name
+              : l.favoriteIconLabel(plan.input.icon));
+      _showSnack(l.destinationSaved(name));
     }
   }
 
@@ -398,8 +425,8 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
     final l = AppLocalizations.of(context);
     final state = ref.watch(_provider);
     if (!widget.pickMode) {
-      // Keeps the slots fresh for the save sheet.
-      ref.watch(savedPlacesProvider);
+      // Keeps the routes fresh for the save sheet.
+      ref.watch(favoriteRoutesProvider);
     }
     // T23.2 D4: no builder (no map on this platform yet) = placeholder.
     final mapBuilder = ref.watch(destinationMapBuilderProvider);
@@ -570,10 +597,10 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
         ],
       ),
     );
-    // T23.7: a pending choice for a slot is not dropped by Back. The iOS
+    // T23.7: a pending choice for a route is not dropped by Back. The iOS
     // edge swipe is disabled meanwhile (no gesture while canPop is false).
     final guardLeave =
-        widget.pickSlot != null && selection != null && !_navigating;
+        widget.pickSaveLabel != null && selection != null && !_navigating;
     // Back (app button or system) stops pending distance work at
     // once: the screen stays mounted for the exit animation (test report
     // T23 B1).
@@ -591,12 +618,12 @@ class _DestinationScreenState extends ConsumerState<DestinationScreen> {
   }
 
   String _confirmLabel(AppLocalizations l, Selection? selection) {
-    final slot = widget.pickSlot;
+    final target = widget.pickSaveLabel;
     if (selection == null) {
       return l.destinationConfirmDisabled;
     }
-    if (slot != null) {
-      return l.destinationConfirmSaveTo(l.savedSlotLabel(slot));
+    if (target != null) {
+      return l.destinationConfirmSaveTo(target);
     }
     return l.destinationConfirm(selection.destination.name);
   }

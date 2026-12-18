@@ -3,8 +3,6 @@
 /// PRIVACY: never log a TripConfigMsg (its toString prints the name).
 library;
 
-import 'dart:math';
-
 import 'package:napstop/core/bridge/core_api.g.dart';
 import 'package:napstop/core/preferences/alarm_preferences.dart';
 import 'package:napstop/core/preferences/trip_settings.dart';
@@ -13,6 +11,9 @@ import 'package:napstop/core/text/kotlin_blank.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/features/alarm_settings/domain/smart_target.dart';
+
+// T47: moved to core; re-exported for the callers of T25.
+export 'package:napstop/core/trip/domain/trip_id.dart' show newTripId;
 
 /// Contract with T16/T17 (T25 §2.5): `volume == 0.0` means vibrate only;
 /// `preferHeadphones` means "Chỉ tai nghe".
@@ -126,17 +127,6 @@ String? validateTripConfig(
     return 'engineParamsJson: too long';
   }
   return null;
-}
-
-/// Random UUID v4, lower case, 36 characters (matches T14 V1).
-String newTripId([Random? rnd]) {
-  final r = rnd ?? Random.secure();
-  final bytes = List<int>.generate(16, (_) => r.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0F) | 0x40;
-  bytes[8] = (bytes[8] & 0x3F) | 0x80;
-  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 /// Trimmed; longer than 200 code units → the first 200, or 199 when the

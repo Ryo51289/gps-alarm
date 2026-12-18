@@ -1,0 +1,4 @@
+// T40.1 D4: the one place of the iOS bundle id. Keep equal to GoogleService-Info.plist BUNDLE_ID,
+// firebase_options_ios.dart iosBundleId and IOS_BUNDLE_ID of ios-compile.yml (test TA03).
+// project.pbxproj uses $(NAPSTOP_BUNDLE_ID) for Runner and $(NAPSTOP_BUNDLE_ID).LiveActivity for the extension.
+NAPSTOP_BUNDLE_ID = app.napstop

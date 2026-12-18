@@ -58,3 +58,12 @@ spikes/ios-probe/ProbeCore/.swiftpm/
 
 # Kotlin Gradle plugin session data (Kotlin 2.x)
 app/android/.kotlin/
+# T40.1 signing (TestFlight): written by app/ios/scripts/tf-build.sh on the runner; key/cert/profile files of
+# appendix C never go into git
+app/ios/Flutter/Signing.xcconfig
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.csr
+napstop_dist.key

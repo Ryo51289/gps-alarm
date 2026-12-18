@@ -89,17 +89,36 @@ void main() {
       expect(iosFirebaseOptions.projectId, 'napstop-dev-10636');
     });
 
-    test('BUNDLE_ID == PRODUCT_BUNDLE_IDENTIFIER of Runner (3 configs)', () {
+    // T40.1 D4: the bundle id lives in ios/Flutter/AppIdentity.xcconfig
+    // (NAPSTOP_BUNDLE_ID); the Runner configs (Debug, Release, Profile) use
+    // "$(NAPSTOP_BUNDLE_ID)", the Live Activity extension (T23.6, checked by
+    // appex-ci-check.sh A3) "$(NAPSTOP_BUNDLE_ID).LiveActivity".
+    test('BUNDLE_ID == NAPSTOP_BUNDLE_ID of Runner (3 configs)', () {
+      final xcconfig = File('ios/Flutter/AppIdentity.xcconfig')
+          .readAsStringSync();
+      final declared = RegExp(
+        r'^NAPSTOP_BUNDLE_ID\s*=\s*(\S+)\s*$',
+        multiLine: true,
+      ).allMatches(xcconfig).map((m) => m.group(1)).toList();
+      expect(declared, hasLength(1), reason: 'declared once');
+      expect(declared.single, plist['BUNDLE_ID']);
+
       final ids = RegExp('PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);')
           .allMatches(pbxproj)
           .map((m) => m.group(1)!.trim())
-          // T23.6: the Live Activity extension has its own bundle id
-          // (app.napstop.LiveActivity), checked by appex-ci-check.sh A3.
           .where((id) => !id.endsWith('.RunnerTests'))
-          .where((id) => !id.endsWith('.LiveActivity'))
           .toList();
-      expect(ids, hasLength(3), reason: 'Debug, Release, Profile');
-      expect(ids.toSet(), {plist['BUNDLE_ID']});
+      expect(
+        ids.where((id) => id == r'"$(NAPSTOP_BUNDLE_ID)"'),
+        hasLength(3),
+        reason: 'Runner: Debug, Release, Profile',
+      );
+      expect(
+        ids.where((id) => id == r'"$(NAPSTOP_BUNDLE_ID).LiveActivity"'),
+        hasLength(3),
+        reason: 'extension: Debug, Release, Profile',
+      );
+      expect(ids, hasLength(6), reason: 'no other bundle id');
     });
 
     test('the plist is in the Runner Resources phase exactly once', () {

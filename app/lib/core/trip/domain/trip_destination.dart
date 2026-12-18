@@ -26,7 +26,18 @@ enum DestinationKind {
 /// How the destination was chosen (T29 `dest_source`).
 /// `places` = online address search (Google Places before ADR-002, Apple
 /// MapKit since T23.5).
-enum DestinationSource { station, places, mapPin, savedPlace, recentTrip }
+/// `savedPlace` is no longer produced (T47: saved places became favorite
+/// routes) but old history rows keep it. `favorite`: screen 3 opened from a
+/// favorite route; `favoriteSwitch`: started by the switch of screen 1.
+enum DestinationSource {
+  station,
+  places,
+  mapPin,
+  savedPlace,
+  recentTrip,
+  favorite,
+  favoriteSwitch,
+}
 
 /// Longest destination name accepted by the native side (T14 V2).
 const int kMaxDestinationNameLength = 200;

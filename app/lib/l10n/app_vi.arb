@@ -666,59 +666,243 @@
   "@homeSearchHint": {
     "description": "Screen 1 search field hint; tapping it opens screen 2."
   },
-  "homeSavedSection": "Đã lưu",
-  "@homeSavedSection": {
-    "description": "Screen 1 section header: saved places."
-  },
   "homeSlotHome": "Nhà",
   "@homeSlotHome": {
-    "description": "Saved place slot: home."
+    "description": "Favorite route icon and default name: home."
   },
   "homeSlotHometown": "Quê",
   "@homeSlotHometown": {
-    "description": "Saved place slot: hometown."
+    "description": "Favorite route icon and default name: hometown."
   },
   "homeSlotWork": "Công ty",
   "@homeSlotWork": {
-    "description": "Saved place slot: work."
-  },
-  "homeSlotAdd": "Thêm",
-  "@homeSlotAdd": {
-    "description": "Second line of an empty saved place tile."
-  },
-  "homeSlotAddSemantics": "Thêm {slot}",
-  "@homeSlotAddSemantics": {
-    "description": "Screen reader label of an empty saved place tile. slot is the slot name (Nhà, Quê, Công ty).",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
-  "homeSlotEditHint": "Sửa hoặc xoá",
-  "@homeSlotEditHint": {
-    "description": "Screen reader hint of the long-press action on a saved place tile."
-  },
-  "homeSlotSheetChange": "Đổi địa điểm",
-  "@homeSlotSheetChange": {
-    "description": "Saved place sheet: choose another place for this slot."
-  },
-  "homeSlotSheetRemove": "Xoá",
-  "@homeSlotSheetRemove": {
-    "description": "Saved place sheet: clear this slot."
-  },
-  "homeSlotRemoved": "Đã xoá {slot}",
-  "@homeSlotRemoved": {
-    "description": "Snack bar after clearing a saved place slot.",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
+    "description": "Favorite route icon and default name: work."
   },
   "homeSaveFailed": "Không lưu được. Thử lại sau.",
   "@homeSaveFailed": {
     "description": "Snack bar when saving a place fails."
+  },
+  "favSection": "Tuyến yêu thích",
+  "@favSection": {
+    "description": "T47: screen 1 section header of the favorite routes."
+  },
+  "favEmptyTitle": "Bật báo thức bằng 1 chạm",
+  "@favEmptyTitle": {
+    "description": "T47: title of the empty favorite routes card."
+  },
+  "favEmptyBody": "Lưu tuyến hay đi, lần sau chỉ cần bật công tắc.",
+  "@favEmptyBody": {
+    "description": "T47: body of the empty favorite routes card."
+  },
+  "favAdd": "Thêm tuyến",
+  "@favAdd": {
+    "description": "T47: button that adds a favorite route."
+  },
+  "favIconOther": "Khác",
+  "@favIconOther": {
+    "description": "T47: the \"other\" (star) icon of a favorite route."
+  },
+  "favDefaults": "Theo mặc định",
+  "@favDefaults": {
+    "description": "T47: summary of a favorite route that uses the defaults for new trips."
+  },
+  "favAlarmSmartMin": "Thông minh {minutes} phút",
+  "@favAlarmSmartMin": {
+    "description": "T47: summary of a favorite route in smart mode.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "favSubtitle": "{destination} · {summary}",
+  "@favSubtitle": {
+    "description": "T47: second line of a favorite route row: destination, then alarm summary or state.",
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "favOn": "Đang theo dõi",
+  "@favOn": {
+    "description": "T47: state of a favorite route whose switch is on."
+  },
+  "favStarting": "Đang bật…",
+  "@favStarting": {
+    "description": "T47: favorite route row while its trip starts."
+  },
+  "favStopping": "Đang dừng…",
+  "@favStopping": {
+    "description": "T47: favorite route row while its trip stops."
+  },
+  "favLoadError": "Không đọc được tuyến yêu thích.",
+  "@favLoadError": {
+    "description": "T47: the favorite routes could not be read."
+  },
+  "favSwitchSemantics": "{name}, {destination}, {summary}",
+  "@favSwitchSemantics": {
+    "description": "T47: screen reader label of a favorite route row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "favSwitchHintOn": "Chạm hai lần để bắt đầu theo dõi",
+  "@favSwitchHintOn": {
+    "description": "T47: screen reader hint of a favorite route row that is off."
+  },
+  "favSwitchHintOff": "Chạm hai lần để dừng theo dõi",
+  "@favSwitchHintOff": {
+    "description": "T47: screen reader hint of a favorite route row that is on."
+  },
+  "favSwitchHintOpen": "Chạm hai lần để mở chuyến đi",
+  "@favSwitchHintOpen": {
+    "description": "T47: screen reader hint of the route that is ringing (a tap opens screen 4, review T47.1 #8)."
+  },
+  "favAnnounceOn": "Đang theo dõi tới {destination}",
+  "@favAnnounceOn": {
+    "description": "T47: screen reader announcement after a switch start.",
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "favAnnounceOff": "Đã dừng theo dõi",
+  "@favAnnounceOff": {
+    "description": "T47: screen reader announcement after a switch stop."
+  },
+  "favWarnTitle": "Kiểm tra trước khi ngủ",
+  "@favWarnTitle": {
+    "description": "T47: title of the warning sheet before a switch start."
+  },
+  "favWarnStart": "Vẫn bắt đầu",
+  "@favWarnStart": {
+    "description": "T47: warning sheet: start despite the warnings."
+  },
+  "favWarnCancel": "Huỷ",
+  "@favWarnCancel": {
+    "description": "T47: warning sheet: do not start."
+  },
+  "favSwitchTitle": "Đổi sang tuyến {name}?",
+  "@favSwitchTitle": {
+    "description": "T47: sheet title when another trip runs.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "favSwitchBody": "Chuyến tới {current} sẽ dừng. NapStop sẽ theo dõi tới {destination}.",
+  "@favSwitchBody": {
+    "description": "T47: switch sheet body.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "favSwitchConfirm": "Đổi tuyến",
+  "@favSwitchConfirm": {
+    "description": "T47: switch sheet: stop the running trip and start this route."
+  },
+  "favSwitchKeep": "Giữ chuyến cũ",
+  "@favSwitchKeep": {
+    "description": "T47: switch sheet: keep the running trip."
+  },
+  "favStopFailed": "Chưa dừng được. Thử lại.",
+  "@favStopFailed": {
+    "description": "T47: snack bar when stopping failed."
+  },
+  "favSwitchOldStillRunning": "Chưa bắt đầu tuyến mới vì chuyến cũ chưa dừng xong. Thử lại sau vài giây.",
+  "@favSwitchOldStillRunning": {
+    "description": "T47: red banner on screen 1 when the old trip did not end in time and the new route did not start (review T47.1 #3a)."
+  },
+  "favSwitchStartFailedTitle": "Đã dừng chuyến cũ nhưng chưa bắt đầu được tuyến mới",
+  "@favSwitchStartFailedTitle": {
+    "description": "T47: red banner of screen 1 after a failed switch."
+  },
+  "favSheetStartCustom": "Bắt đầu với cài đặt khác",
+  "@favSheetStartCustom": {
+    "description": "T47: long-press sheet: screen 3 prefilled, changes only for this trip."
+  },
+  "favSheetEdit": "Sửa tuyến",
+  "@favSheetEdit": {
+    "description": "T47: long-press sheet: edit the route."
+  },
+  "favSheetRemove": "Xoá tuyến",
+  "@favSheetRemove": {
+    "description": "T47: long-press sheet: delete the route."
+  },
+  "favRemoved": "Đã xoá {name}",
+  "@favRemoved": {
+    "description": "T47: snack bar after deleting a route.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "favRemovedTripContinues": "Chuyến đang chạy vẫn tiếp tục.",
+  "@favRemovedTripContinues": {
+    "description": "T47: added to the delete snack bar when the route was on."
+  },
+  "favSaved": "Đã lưu tuyến {name}",
+  "@favSaved": {
+    "description": "T47: snack bar after a new route was saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "favUpdated": "Đã cập nhật tuyến {name}",
+  "@favUpdated": {
+    "description": "T47: snack bar after an existing route was updated.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "favSaveFailed": "Chưa lưu được tuyến. Thử lại sau.",
+  "@favSaveFailed": {
+    "description": "T47: a route could not be saved."
+  },
+  "favAlready": "Đã là tuyến yêu thích",
+  "@favAlready": {
+    "description": "T47: the destination already is a favorite route."
+  },
+  "favLimitReached": "Đã đủ {max} tuyến. Xoá bớt để thêm.",
+  "@favLimitReached": {
+    "description": "T47: the route limit is reached.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "favNewRouteTarget": "tuyến mới",
+  "@favNewRouteTarget": {
+    "description": "T47: target of \"Lưu vào {target}\" when adding a route."
+  },
+  "destinationSaveSheetOther": "Tuyến khác",
+  "@destinationSaveSheetOther": {
+    "description": "T47: screen 2 save sheet: save as a new \"other\" route."
   },
   "homeRecentSection": "Chuyến gần đây",
   "@homeRecentSection": {
@@ -1082,20 +1266,20 @@
   "@destinationConfirmDisabled": {
     "description": "Screen 2 main button before anything is chosen (disabled)."
   },
-  "destinationConfirmSaveTo": "Lưu vào {slot}",
+  "destinationConfirmSaveTo": "Lưu vào {target}",
   "@destinationConfirmSaveTo": {
-    "description": "Screen 2 main button when picking for a saved place slot (T23.7).",
+    "description": "Screen 2 main button when picking for a favorite route (T23.7, T47 §5). target: route name or \"tuyến mới\".",
     "placeholders": {
-      "slot": {
+      "target": {
         "type": "String"
       }
     }
   },
-  "destinationLeaveSaveTitle": "Lưu vào {slot}?",
+  "destinationLeaveSaveTitle": "Lưu vào {target}?",
   "@destinationLeaveSaveTitle": {
-    "description": "Screen 2 picker: dialog title when leaving with a pending choice.",
+    "description": "Screen 2 picker: dialog title when leaving with a pending choice. target: route name or \"tuyến mới\".",
     "placeholders": {
-      "slot": {
+      "target": {
         "type": "String"
       }
     }
@@ -1138,11 +1322,11 @@
   "@destinationSaveSheetEmpty": {
     "description": "Screen 2 save sheet: the slot is empty."
   },
-  "destinationSaved": "Đã lưu vào {slot}",
+  "destinationSaved": "Đã lưu vào {target}",
   "@destinationSaved": {
-    "description": "Screen 2 snack bar after saving the place into a slot.",
+    "description": "Screen 2 snack bar after saving the place into a favorite route.",
     "placeholders": {
-      "slot": {
+      "target": {
         "type": "String"
       }
     }

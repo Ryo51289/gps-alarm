@@ -1,4 +1,5 @@
-// T23.7: changing a saved place ("Công ty", "Nhà", "Quê") through the real
+// T23.7 (favorite routes since T47.1): changing the destination of the route
+// "Công ty", "Nhà" or "Quê" (long press > "Sửa tuyến") through the real
 // screen 2. Picking for a slot reads "Lưu vào <slot>"; Back with a pending
 // choice asks "Lưu vào <slot>?" (Lưu / Bỏ, dismissed = stay).
 import 'dart:async';
@@ -9,13 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/core/design/design.dart';
 import 'package:napstop/core/map/map_point.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
 import 'package:napstop/features/destination/data/address_search_wire.dart';
 import 'package:napstop/features/destination/data/destination_providers.dart';
 import 'package:napstop/features/destination/domain/address_search.dart';
-import 'package:napstop/features/home/presentation/widgets/saved_place_tile.dart';
+import 'package:napstop/features/favorites/presentation/widgets/favorite_route_tile.dart';
 
 import '../../helpers/trip_fixtures.dart';
 import '../destination/presentation/address_controller_test.dart'
@@ -26,19 +27,32 @@ import '../destination/presentation/destination_harness.dart';
 import '../destination/presentation/destination_screen_test.dart'
     show gaDongHoi;
 
-Finder _tile(SavedPlaceSlot slot) =>
-    find.byWidgetPredicate((w) => w is SavedPlaceTile && w.slot == slot);
+Finder _tile(FavoriteIcon slot) => find.byWidgetPredicate(
+  (w) => w is FavoriteRouteTile && w.route.icon == slot,
+);
 
-const Map<SavedPlaceSlot, TripDestination> _seed = {
-  SavedPlaceSlot.home: kHomeAddress,
-  SavedPlaceSlot.hometown: kHometown,
-  SavedPlaceSlot.work: kBenXeMyDinh,
+const List<FavoriteIcon> _slots = [
+  FavoriteIcon.home,
+  FavoriteIcon.hometown,
+  FavoriteIcon.work,
+];
+
+/// The route with icon [slot], or null.
+Future<FavoriteRoute?> _get(DestinationHarness h, FavoriteIcon slot) async =>
+    (await h.app.read(favoriteRoutesRepositoryProvider).getAll())
+        .where((r) => r.icon == slot)
+        .firstOrNull;
+
+const Map<FavoriteIcon, TripDestination> _seed = {
+  FavoriteIcon.home: kHomeAddress,
+  FavoriteIcon.hometown: kHometown,
+  FavoriteIcon.work: kBenXeMyDinh,
 };
 
-const Map<SavedPlaceSlot, String> _slotLabel = {
-  SavedPlaceSlot.home: 'Nhà',
-  SavedPlaceSlot.hometown: 'Quê',
-  SavedPlaceSlot.work: 'Công ty',
+const Map<FavoriteIcon, String> _slotLabel = {
+  FavoriteIcon.home: 'Nhà',
+  FavoriteIcon.hometown: 'Quê',
+  FavoriteIcon.work: 'Công ty',
 };
 
 const TripDestination _address = TripDestination(
@@ -57,7 +71,7 @@ final Finder _back = find.byTooltip('Quay lại');
 Future<DestinationHarness> _pump(
   WidgetTester tester,
   FakeAddressClient? client, {
-  Map<SavedPlaceSlot, TripDestination> places = _seed,
+  Map<FavoriteIcon, TripDestination> places = _seed,
   Locale locale = const Locale('vi'),
   String? fontFamily,
 }) => pumpDestination(
@@ -69,15 +83,15 @@ Future<DestinationHarness> _pump(
   seed: (c) => seedData(c, places: places),
 );
 
-/// Long press on [slot] > "Đổi địa điểm": screen 2 picks for [slot].
+/// Long press on [slot] > "Sửa tuyến": screen 2 picks for that route.
 Future<void> _openChange(
   WidgetTester tester,
   DestinationHarness h,
-  SavedPlaceSlot slot,
+  FavoriteIcon slot,
 ) async {
   await tester.longPress(_tile(slot));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Đổi địa điểm'));
+  await tester.tap(find.text('Sửa tuyến'));
   await tester.pumpAndSettle();
   expect(h.app.location, AppRoutes.destination);
 }
@@ -132,7 +146,7 @@ Future<void> _toDialog(
   DestinationHarness h,
   FakeAddressClient client,
 ) async {
-  await _openChange(tester, h, SavedPlaceSlot.work);
+  await _openChange(tester, h, FavoriteIcon.work);
   await _pickAddress(tester, client);
   await _tapBack(tester);
   expect(_dialog, findsOneWidget);
@@ -141,14 +155,17 @@ Future<void> _toDialog(
 Future<void> _expectSaved(
   DestinationHarness h,
   WidgetTester tester,
-  SavedPlaceSlot slot,
+  FavoriteIcon slot,
   TripDestination expected,
 ) async {
   expect(h.app.location, AppRoutes.home);
-  final saved = await h.app.read(savedPlacesRepositoryProvider).get(slot);
+  final saved = await _get(h, slot);
   expect(saved?.destination, expected);
   expect(
-    find.descendant(of: _tile(slot), matching: find.text(expected.name)),
+    find.descendant(
+      of: _tile(slot),
+      matching: find.textContaining(expected.name),
+    ),
     findsOneWidget,
   );
 }
@@ -156,12 +173,11 @@ Future<void> _expectSaved(
 /// The other slots still hold their seed.
 Future<void> _expectOthersUnchanged(
   DestinationHarness h,
-  SavedPlaceSlot changed,
+  FavoriteIcon changed,
 ) async {
-  final repo = h.app.read(savedPlacesRepositoryProvider);
-  for (final slot in SavedPlaceSlot.values) {
+  for (final slot in _slots) {
     if (slot != changed) {
-      expect((await repo.get(slot))?.destination, _seed[slot], reason: '$slot');
+      expect((await _get(h, slot))?.destination, _seed[slot], reason: '$slot');
     }
   }
 }
@@ -246,7 +262,7 @@ void _resolveNguyenTrai(FakeAddressClient client) =>
     );
 
 void main() {
-  for (final slot in SavedPlaceSlot.values) {
+  for (final slot in _slots) {
     final label = _slotLabel[slot]!;
 
     testWidgets('A ${slot.name}: long press > change > address > '
@@ -305,9 +321,7 @@ void main() {
     expect(find.text('Lưu'), findsOneWidget);
     expect(find.text('Bỏ'), findsOneWidget);
     expect(h.app.location, AppRoutes.destination);
-    final saved = await h.app
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.work);
+    final saved = await _get(h, FavoriteIcon.work);
     expect(saved?.destination, kBenXeMyDinh);
   });
 
@@ -318,8 +332,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('leave-discard')));
     await tester.pumpAndSettle();
     expect(_dialog, findsNothing);
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
-    await _expectOthersUnchanged(h, SavedPlaceSlot.work);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
+    await _expectOthersUnchanged(h, FavoriteIcon.work);
   });
 
   testWidgets('D3 barrier tap: stay, choice kept, the button still saves', (
@@ -334,7 +348,7 @@ void main() {
     expect(h.app.location, AppRoutes.destination);
     expect(find.text('Lưu vào Công ty'), findsOneWidget);
     await tapVisible(tester, find.text('Lưu vào Công ty'));
-    await _expectSaved(h, tester, SavedPlaceSlot.work, _address);
+    await _expectSaved(h, tester, FavoriteIcon.work, _address);
   });
 
   testWidgets('D3b system back on the dialog: stay on screen 2', (
@@ -355,7 +369,7 @@ void main() {
   ) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _pickAddress(tester, client);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -363,7 +377,7 @@ void main() {
     expect(h.app.location, AppRoutes.destination);
     await tester.tap(find.byKey(const ValueKey('leave-discard')));
     await tester.pumpAndSettle();
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
   });
 
   testWidgets('D5 iOS edge swipe with a choice: no exit, no dialog', (
@@ -371,15 +385,13 @@ void main() {
   ) async {
     final client = FakeAddressClient();
     final h = await _pumpIos(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _pickAddress(tester, client);
     await _edgeSwipe(tester);
     expect(h.app.location, AppRoutes.destination);
     expect(_dialog, findsNothing);
     expect(find.text('Lưu vào Công ty'), findsOneWidget);
-    final saved = await h.app
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.work);
+    final saved = await _get(h, FavoriteIcon.work);
     expect(saved?.destination, kBenXeMyDinh);
     debugDefaultTargetPlatformOverride = null;
   });
@@ -389,10 +401,10 @@ void main() {
   ) async {
     final client = FakeAddressClient();
     final h = await _pumpIos(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _edgeSwipe(tester);
     expect(_dialog, findsNothing);
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -401,21 +413,21 @@ void main() {
   ) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _tapBack(tester);
     expect(_dialog, findsNothing);
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
 
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(_dialog, findsNothing);
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
   });
 
   testWidgets('D8 hometown: station > Back > Lưu', (tester) async {
     final h = await _pump(tester, null);
-    await _openChange(tester, h, SavedPlaceSlot.hometown);
+    await _openChange(tester, h, FavoriteIcon.hometown);
     await selectDongHoi(tester);
     expect(find.text('Lưu vào Quê'), findsOneWidget);
     await _tapBack(tester);
@@ -425,7 +437,7 @@ void main() {
     await _expectSaved(
       h,
       tester,
-      SavedPlaceSlot.hometown,
+      FavoriteIcon.hometown,
       TripDestination.fromStation(gaDongHoi),
     );
   });
@@ -433,7 +445,7 @@ void main() {
   testWidgets('D9 home: pin > Back > Lưu', (tester) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.home);
+    await _openChange(tester, h, FavoriteIcon.home);
     h.map.last.onLongPress(const MapPoint(16.5, 107.5));
     await tester.pumpAndSettle();
     expect(find.text('Lưu vào Nhà'), findsOneWidget);
@@ -442,15 +454,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('leave-save')));
     await tester.pumpAndSettle();
     expect(h.app.location, AppRoutes.home);
-    final saved = await h.app
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.home);
+    final saved = await _get(h, FavoriteIcon.home);
     expect(saved?.destination.kind, DestinationKind.pin);
     expect(saved?.destination.lat, 16.5);
     expect(saved?.destination.lng, 107.5);
   });
 
-  testWidgets('D10 empty work slot: Thêm > address > Back > Lưu', (
+  testWidgets('D10 / T47 no work route: Thêm tuyến > address > Back > Lưu', (
     tester,
   ) async {
     final client = FakeAddressClient();
@@ -458,25 +468,24 @@ void main() {
       tester,
       client,
       places: const {
-        SavedPlaceSlot.home: kHomeAddress,
-        SavedPlaceSlot.hometown: kHometown,
+        FavoriteIcon.home: kHomeAddress,
+        FavoriteIcon.hometown: kHometown,
       },
     );
-    await tester.tap(_tile(SavedPlaceSlot.work));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Thêm tuyến'));
     expect(h.app.location, AppRoutes.destination);
-    await _pickAddress(tester, client);
+    await _pickAddress(tester, client, label: 'Lưu vào tuyến mới');
     await _tapBack(tester);
-    expect(find.text('Lưu vào Công ty?'), findsOneWidget);
+    expect(find.text('Lưu vào tuyến mới?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('leave-save')));
     await tester.pumpAndSettle();
-    await _expectSaved(h, tester, SavedPlaceSlot.work, _address);
+    await _expectSaved(h, tester, FavoriteIcon.work, _address);
   });
 
   testWidgets('D11 two quick Backs: one dialog', (tester) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _pickAddress(tester, client);
     // Both presses land before the dialog is built: once the dialog shows,
     // its barrier takes any further tap.
@@ -491,11 +500,14 @@ void main() {
     expect(h.app.location, AppRoutes.destination);
   });
 
-  testWidgets('C work: tap tile > screen 3 > Đổi > address > Chọn > Back x2: '
+  testWidgets('C work: long press > other settings > screen 3 > Đổi > address '
+      '> Chọn > Back x2: '
       'unchanged, no dialog', (tester) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await tester.tap(_tile(SavedPlaceSlot.work));
+    await tester.longPress(_tile(FavoriteIcon.work));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bắt đầu với cài đặt khác'));
     await tester.pumpAndSettle();
     expect(h.app.location, AppRoutes.alarmSettings);
     await tapVisible(tester, find.text('Đổi'));
@@ -508,7 +520,7 @@ void main() {
     expect(h.app.location, AppRoutes.destination);
     await _tapBack(tester);
     expect(_dialog, findsNothing);
-    await _expectSaved(h, tester, SavedPlaceSlot.work, kBenXeMyDinh);
+    await _expectSaved(h, tester, FavoriteIcon.work, kBenXeMyDinh);
   });
 
   testWidgets('C2 normal screen 2 with a station: Back leaves at once', (
@@ -548,7 +560,7 @@ void main() {
       'named choice', (tester) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
 
     // Station first (answer the address request "dong hoi" makes: nothing).
     await tester.enterText(find.byType(TextField), 'dong hoi');
@@ -611,9 +623,7 @@ void main() {
     // Whatever the screen does next, the slot must never hold a point the
     // user did not just confirm: either the station (named in the dialog) or
     // nothing yet (still on screen 2, nothing written).
-    final saved = await h.app
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.work);
+    final saved = await _get(h, FavoriteIcon.work);
     expect(
       saved?.destination,
       isNot(_address),
@@ -636,7 +646,7 @@ void main() {
     ) async {
       final client = FakeAddressClient();
       final h = await _pump(tester, client);
-      await _openChange(tester, h, SavedPlaceSlot.work);
+      await _openChange(tester, h, FavoriteIcon.work);
       await _stationThenSlowAddress(tester, client);
 
       await tester.tap(_back);
@@ -649,10 +659,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('leave-save')));
       await tester.pumpAndSettle();
 
-      final repo = h.app.read(savedPlacesRepositoryProvider);
       expect(h.app.location, AppRoutes.destination);
       expect(_dialog, findsNothing);
-      expect((await repo.get(SavedPlaceSlot.work))?.destination, kBenXeMyDinh);
+      expect((await _get(h, FavoriteIcon.work))?.destination, kBenXeMyDinh);
       expect(find.text('Lưu vào Công ty'), findsOneWidget);
 
       if (via == 'button') {
@@ -664,8 +673,8 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('leave-save')));
         await tester.pumpAndSettle();
       }
-      await _expectSaved(h, tester, SavedPlaceSlot.work, _address);
-      await _expectOthersUnchanged(h, SavedPlaceSlot.work);
+      await _expectSaved(h, tester, FavoriteIcon.work, _address);
+      await _expectOthersUnchanged(h, FavoriteIcon.work);
     });
   }
 
@@ -675,7 +684,7 @@ void main() {
       'open: Lưu saves it', (tester) async {
     final client = FakeAddressClient();
     final h = await _pump(tester, client);
-    await _openChange(tester, h, SavedPlaceSlot.work);
+    await _openChange(tester, h, FavoriteIcon.work);
     await _pickAddress(tester, client);
     expect(client.resolves, hasLength(1));
 
@@ -698,13 +707,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('leave-save')));
     await tester.pumpAndSettle();
 
-    await _expectSaved(h, tester, SavedPlaceSlot.work, _address);
-    await _expectOthersUnchanged(h, SavedPlaceSlot.work);
+    await _expectSaved(h, tester, FavoriteIcon.work, _address);
+    await _expectOthersUnchanged(h, FavoriteIcon.work);
   });
 
   testWidgets('L1 en: "Save to Work", dialog "Save to Work?"', (tester) async {
     final h = await _pump(tester, null, locale: const Locale('en'));
-    unawaited(homeContext(tester).pickDestination(slot: SavedPlaceSlot.work));
+    unawaited(homeContext(tester).pickDestination(saveLabel: 'Work'));
     await tester.pumpAndSettle();
     await selectDongHoi(tester);
     expect(find.text('Save to Work'), findsOneWidget);

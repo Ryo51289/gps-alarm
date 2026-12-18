@@ -10,6 +10,8 @@
 # A4 MinimumOSVersion = 17.0; CFBundleVersion and CFBundleShortVersionString equal to the app's
 # A5 executable present, Mach-O with arm64
 # A6 no *.entitlements and no embedded.mobileprovision inside the appex (the extension has no capability)
+#    NAPSTOP_APPEX_SIGNED=1 (signed TestFlight build, T40.1): A6 is skipped; R7/R8 of release-ci-check.sh check the
+#    signed entitlements and the profile instead
 # A7 (with an ipa) the ipa holds Payload/Runner.app/PlugIns/NapStopLiveActivity.appex/
 # Report lines "- A<n> ...: ok|FAILED"; exit 1 when one fails. Prints no file content other than these keys.
 set -euo pipefail
@@ -85,11 +87,15 @@ case " $archs " in
   *) report A5 "executable" FAILED "exe=${exe:-none} archs=${archs:-none}" ;;
 esac
 
-extra="$(find "$appex" \( -name '*.entitlements' -o -name embedded.mobileprovision \) | sed "s|^$appex/||" | head -n 5)"
-if [ -z "$extra" ]; then
-  report A6 "no entitlements, no provisioning profile" ok
+if [ "${NAPSTOP_APPEX_SIGNED:-}" = 1 ]; then
+  echo "- A6 no entitlements, no provisioning profile: skipped (signed build; R7/R8 of release-ci-check)"
 else
-  report A6 "no entitlements, no provisioning profile" FAILED "$(tr '\n' ' ' <<<"$extra")"
+  extra="$(find "$appex" \( -name '*.entitlements' -o -name embedded.mobileprovision \) | sed "s|^$appex/||" | head -n 5)"
+  if [ -z "$extra" ]; then
+    report A6 "no entitlements, no provisioning profile" ok
+  else
+    report A6 "no entitlements, no provisioning profile" FAILED "$(tr '\n' ' ' <<<"$extra")"
+  fi
 fi
 
 if [ -n "$ipa" ]; then

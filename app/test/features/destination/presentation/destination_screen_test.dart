@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/core/bridge/core_bridge.dart';
 import 'package:napstop/core/design/design.dart';
-import 'package:napstop/core/trip/data/saved_places_repository.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/data/favorite_routes_repository.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
@@ -480,12 +480,18 @@ void main() {
     expect(h.app.location, AppRoutes.alarmSettings);
   });
 
-  testWidgets('TW20 save into a slot', (tester) async {
+  testWidgets('TW20 / T47 save into a route (slot)', (tester) async {
     final h = await pumpDestination(
       tester,
       seed: (c) => c
-          .read(savedPlacesRepositoryProvider)
-          .upsert(SavedPlaceSlot.home, kGaHue),
+          .read(favoriteRoutesRepositoryProvider)
+          .save(
+            const FavoriteRouteInput(
+              icon: FavoriteIcon.home,
+              destination: kGaHue,
+              label: 'Nhà bố mẹ',
+            ),
+          ),
     );
     await selectDongHoi(tester);
     await tester.tap(find.byTooltip('Lưu điểm này'));
@@ -493,20 +499,74 @@ void main() {
     expect(find.text('Lưu vào'), findsOneWidget);
     expect(find.text('Đang là: Ga Huế'), findsOneWidget);
     expect(find.text('Chưa đặt'), findsNWidgets(2));
+    expect(find.text('Tuyến khác'), findsOneWidget);
     await tester.tap(find.text('Nhà'));
     await tester.pumpAndSettle();
-    expect(find.text('Đã lưu vào Nhà'), findsOneWidget);
-    final saved = await h.app
-        .read(savedPlacesRepositoryProvider)
-        .get(SavedPlaceSlot.home);
-    expect(saved?.destination, TripDestination.fromStation(gaDongHoi));
+    // The route keeps its name; only the destination changes.
+    expect(find.text('Đã lưu vào Nhà bố mẹ'), findsOneWidget);
+    final all = await h.app.read(favoriteRoutesRepositoryProvider).getAll();
+    expect(all.single.destination, TripDestination.fromStation(gaDongHoi));
+    expect(all.single.icon, FavoriteIcon.home);
+  });
+
+  testWidgets('T47 "Tuyến khác" creates a star route with defaults', (
+    tester,
+  ) async {
+    final h = await pumpDestination(tester);
+    await selectDongHoi(tester);
+    await tester.tap(find.byTooltip('Lưu điểm này'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tuyến khác'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã lưu vào Ga Đồng Hới'), findsOneWidget);
+    final route =
+        (await h.app.read(favoriteRoutesRepositoryProvider).getAll()).single;
+    expect(route.icon, FavoriteIcon.star);
+    expect(route.settings, isNull);
+  });
+
+  testWidgets('FW13 limit reached: rows that create a route are locked', (
+    tester,
+  ) async {
+    final h = await pumpDestination(
+      tester,
+      seed: (c) async {
+        for (var i = 0; i < kMaxFavoriteRoutes; i++) {
+          await c
+              .read(favoriteRoutesRepositoryProvider)
+              .save(
+                FavoriteRouteInput(
+                  icon: FavoriteIcon.star,
+                  destination: TripDestination(
+                    name: 'Ga $i',
+                    lat: 10.0 + i,
+                    lng: 106,
+                    kind: DestinationKind.train,
+                  ),
+                ),
+              );
+        }
+      },
+    );
+    await selectDongHoi(tester);
+    await tester.tap(find.byTooltip('Lưu điểm này'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã đủ 10 tuyến. Xoá bớt để thêm.'), findsOneWidget);
+    await tester.tap(find.text('Tuyến khác'));
+    await tester.pumpAndSettle();
+    // Still open: the row is locked.
+    expect(find.text('Lưu vào'), findsOneWidget);
+    expect(
+      await h.app.read(favoriteRoutesRepositoryProvider).getAll(),
+      hasLength(kMaxFavoriteRoutes),
+    );
   });
 
   testWidgets('TW20 save failure', (tester) async {
     await pumpDestination(
       tester,
       overrides: [
-        savedPlacesRepositoryProvider.overrideWithValue(_FailingRepo()),
+        favoriteRoutesRepositoryProvider.overrideWithValue(_FailingRepo()),
       ],
     );
     await selectDongHoi(tester);
@@ -563,20 +623,33 @@ void main() {
   );
 }
 
-class _FailingRepo implements SavedPlacesRepository {
+class _FailingRepo implements FavoriteRoutesRepository {
   @override
-  Stream<Map<SavedPlaceSlot, SavedPlace>> watchAll() => Stream.value(const {});
+  Stream<List<FavoriteRoute>> watchAll() => Stream.value(const []);
 
   @override
-  Future<SavedPlace?> get(SavedPlaceSlot slot) async => null;
+  Future<List<FavoriteRoute>> getAll() async => const [];
 
   @override
-  Future<void> upsert(SavedPlaceSlot slot, TripDestination destination) =>
+  Future<FavoriteRoute?> byId(String id) async => null;
+
+  @override
+  Future<FavoriteRoute?> byDestination(TripDestination d) async => null;
+
+  @override
+  Future<FavoriteSaveResult> save(FavoriteRouteInput input, {String? id}) =>
       Future.error(StateError('disk full'));
 
   @override
-  Future<void> restore(SavedPlace place) => Future.error(StateError('x'));
+  Future<void> remove(String id) => Future.error(StateError('x'));
 
   @override
-  Future<void> remove(SavedPlaceSlot slot) => Future.error(StateError('x'));
+  Future<void> restore(FavoriteRoute route) => Future.error(StateError('x'));
+
+  @override
+  Future<void> reorder(List<String> idsInOrder) =>
+      Future.error(StateError('x'));
+
+  @override
+  Future<void> markUsed(String id, int atMs) => Future.error(StateError('x'));
 }

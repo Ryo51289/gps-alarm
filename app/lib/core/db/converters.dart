@@ -5,7 +5,7 @@ library;
 
 import 'package:drift/drift.dart';
 import 'package:napstop/core/bridge/core_api.g.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 
 /// Base of the converters below. [wireOf] is an exhaustive `switch`, so a new
@@ -67,20 +67,25 @@ final class DestinationSourceConverter
     DestinationSource.mapPin => 'map_pin',
     DestinationSource.savedPlace => 'saved_place',
     DestinationSource.recentTrip => 'recent_trip',
+    DestinationSource.favorite => 'favorite',
+    DestinationSource.favoriteSwitch => 'favorite_switch',
   };
 }
 
-final class SavedPlaceSlotConverter extends WireEnumConverter<SavedPlaceSlot> {
+/// T47: the v1 saved place slots kept their wire names (home, hometown,
+/// work) as favorite route icons.
+final class FavoriteIconConverter extends WireEnumConverter<FavoriteIcon> {
   const new();
 
   @override
-  List<SavedPlaceSlot> get values => SavedPlaceSlot.values;
+  List<FavoriteIcon> get values => FavoriteIcon.values;
 
   @override
-  String wireOf(SavedPlaceSlot value) => switch (value) {
-    SavedPlaceSlot.home => 'home',
-    SavedPlaceSlot.hometown => 'hometown',
-    SavedPlaceSlot.work => 'work',
+  String wireOf(FavoriteIcon value) => switch (value) {
+    FavoriteIcon.home => 'home',
+    FavoriteIcon.hometown => 'hometown',
+    FavoriteIcon.work => 'work',
+    FavoriteIcon.star => 'star',
   };
 }
 

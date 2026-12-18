@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/app/router/app_shell.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/features/alarm/domain/route_back.dart';
 import 'package:napstop/features/alarm/presentation/alarm_fallback_screen.dart';
 import 'package:napstop/features/alarm/presentation/overshoot_screen.dart';
@@ -89,11 +88,10 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
           final pick = query['mode'] == kDestinationModePick;
           return DestinationScreen(
             pickMode: pick,
-            // T23.7: unknown/missing value = plain picker (no slot). Ignored
-            // outside pick mode.
-            pickSlot: pick
-                ? SavedPlaceSlot.values
-                      .asNameMap()[query[kDestinationSlotParam]]
+            // T23.7/T47 §5: the save target travels in `extra` (a typed
+            // route name stays out of the URL). Ignored outside pick mode.
+            pickSaveLabel: pick && state.extra is DestinationPickTarget
+                ? (state.extra! as DestinationPickTarget).saveLabel
                 : null,
           );
         },

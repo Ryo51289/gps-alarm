@@ -70,6 +70,31 @@ flutter test --flavor prod --dart-define=NAPSTOP_EXPECT_FLAVOR=prod
 Không có define thì test `AppFlavor.current` bị skip. Phiên bản Flutter/Dart/NDK của CI nằm ở khối `env` trong workflow
 (`FLUTTER_VERSION`, `DART_VERSION`, `ANDROID_NDK_VERSION`), phải trùng máy dev; nâng Flutter thì sửa cả 3 cùng lúc.
 
+### TestFlight (T40.1)
+
+Workflow [`.github/workflows/ios-testflight.yml`](../.github/workflows/ios-testflight.yml) (macOS, ADR-005): archive bản
+Release không chẩn đoán, không dart-define, kiểm, ký dưới team của người bạn, xuất IPA, kiểm IPA đã ký rồi tải lên
+TestFlight bằng `xcodebuild` (không fastlane). Spec: `docs/specs/T40.1.md`; checklist việc tay: `docs/test-protocols/T40.1.md`.
+
+- Kích hoạt:
+  - đẩy nhánh `ci/tf-dry-<id>` → chế độ `dry`: archive không ký + mọi kiểm tra, không cần secret;
+  - đẩy nhánh `release/testflight` → chế độ `upload` (chỉ tester nội bộ);
+  - tab Actions → "iOS TestFlight" → Run workflow trên `main` (`mode` upload/dry, `internal_only`).
+  Chế độ `upload` chỉ chạy cho commit đã có trên `main`.
+- Kết quả: `git fetch origin ci-results/<nhánh> && git show FETCH_HEAD:summary.md` (như `ios-compile.yml`). Không có IPA
+  hay archive nào trên artifact.
+- Số build = `github.run_number` của workflow này (không đổi tên file workflow); version = `version:` của `pubspec.yaml`.
+- Secret (GitHub → Settings → Environments → `testflight`, nhánh `main` và `release/testflight`), chỉ ghi tên:
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`; ký thủ công (mặc định, PO Q1 = B): `IOS_DIST_P12_BASE64`,
+  `IOS_DIST_P12_PASSWORD`, `IOS_PROFILE_APP_BASE64`, `IOS_PROFILE_APPEX_BASE64`. Biến Environment `IOS_TEAM_ID` (bắt buộc
+  khi ký tự động; ký thủ công thì dùng để so với hồ sơ).
+- Bundle id khai một chỗ: `ios/Flutter/AppIdentity.xcconfig` (`NAPSTOP_BUNDLE_ID`). Team và thông tin ký chỉ có trong
+  `ios/Flutter/Signing.xcconfig` do `ios/scripts/tf-build.sh` sinh trên runner (gitignore). Entitlement Time Sensitive:
+  `ios/Runner/Runner.entitlements`.
+- Kiểm cục bộ (WSL hoặc Git Bash, không cần Mac): `bash ../.github/scripts/tf-plan.test.sh`,
+  `bash ios/scripts/release-ci-check.sh --self-test`, `bash ios/scripts/tf-build.sh --self-test`; test Dart
+  `test/ios/ios_release_config_test.dart`.
+
 ## Flavor
 
 | Flavor | Android application id | Tên app | Ghi chú |
@@ -332,7 +357,7 @@ flutter test integration_test/destination_flow_test.dart -d <device-id>
 - Không gửi gì khi chưa đồng ý: `Info.plist` tắt sẵn Crashlytics, Analytics, IDFV, ad storage/user data/personalization và
   `screen_view` tự động. Đồng ý (T29 Q2, opt-in) bật lại qua `TelemetryConsentController`.
 - Không IDFA, không ATT: mọi bản build iOS phải có biến môi trường `FIREBASE_ANALYTICS_WITHOUT_ADID=true` (CI đặt ở `env:` của
-  `ios-compile.yml`); khi đó `firebase_analytics` liên kết `FirebaseAnalyticsCore`, không có AdSupport. Build trên Mac:
+  `ios-compile.yml` và `ios-testflight.yml`); khi đó `firebase_analytics` liên kết `FirebaseAnalyticsCore`, không có AdSupport. Build trên Mac:
   `FIREBASE_ANALYTICS_WITHOUT_ADID=true flutter build ios ...`.
 - CI `ios-device`: `ios/scripts/firebase-ci-check.sh` kiểm bundle (plist, khoá tắt thu thập, không AdSupport/ATT, privacy
   manifest của SDK; chặn), rồi tải dSYM lên Crashlytics (không chặn) và lưu artifact `napstop-ios-dsyms`. Chạy thử cục bộ

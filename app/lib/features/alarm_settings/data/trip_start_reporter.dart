@@ -82,6 +82,8 @@ DestSourceTag destSourceTagOf(DestinationSource s) => switch (s) {
   DestinationSource.mapPin => DestSourceTag.mapPin,
   DestinationSource.savedPlace => DestSourceTag.savedPlace,
   DestinationSource.recentTrip => DestSourceTag.recentTrip,
+  DestinationSource.favorite => DestSourceTag.favorite,
+  DestinationSource.favoriteSwitch => DestSourceTag.favoriteSwitch,
 };
 
 StartBlockedReason startBlockedReasonOf(TripStartBlockReason r) => switch (r) {

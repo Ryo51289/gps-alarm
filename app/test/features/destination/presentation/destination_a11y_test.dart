@@ -8,7 +8,6 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/core/design/design.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/features/destination/data/stations_codec.dart';
 
 import 'destination_harness.dart';
@@ -107,7 +106,7 @@ void main() {
   testWidgets('T23.7 Y1 "Lưu vào …" button guidelines', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpDestination(tester, open: false);
-    unawaited(homeContext(tester).pickDestination(slot: SavedPlaceSlot.work));
+    unawaited(homeContext(tester).pickDestination(saveLabel: 'Công ty'));
     await tester.pumpAndSettle();
     await selectDongHoi(tester);
     expect(find.text('Lưu vào Công ty'), findsOneWidget);
@@ -135,7 +134,7 @@ Future<void> _openLeaveDialog(
     theme: theme,
     textScale: textScale,
   );
-  unawaited(homeContext(tester).pickDestination(slot: SavedPlaceSlot.work));
+  unawaited(homeContext(tester).pickDestination(saveLabel: 'Công ty'));
   await tester.pumpAndSettle();
   await selectDongHoi(tester);
   await tester.tap(find.byTooltip('Quay lại'));

@@ -7,8 +7,9 @@ import 'package:napstop/core/bridge/core_bridge.dart';
 import 'package:napstop/core/bridge/core_bridge_provider.dart';
 import 'package:napstop/core/db/db_providers.dart';
 import 'package:napstop/core/diagnostics/report_error.dart';
-import 'package:napstop/core/trip/data/saved_places_repository.dart';
+import 'package:napstop/core/trip/data/favorite_routes_repository.dart';
 import 'package:napstop/core/trip/data/trips_repository.dart';
+import 'package:napstop/core/trip/domain/trip_id.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>(
   (ref) => DriftTripsRepository(ref.watch(appDatabaseProvider)),
@@ -19,9 +20,11 @@ final completedTripCountProvider = StreamProvider<int>(
   (ref) => ref.watch(tripsRepositoryProvider).watchCompletedRealTripCount(),
 );
 
-final savedPlacesRepositoryProvider = Provider<SavedPlacesRepository>(
-  (ref) => DriftSavedPlacesRepository(
+/// Favorite routes of screen 1 (T47 §7).
+final favoriteRoutesRepositoryProvider = Provider<FavoriteRoutesRepository>(
+  (ref) => DriftFavoriteRoutesRepository(
     ref.watch(appDatabaseProvider),
+    newId: newTripId,
     clock: ref.watch(clockProvider),
   ),
 );

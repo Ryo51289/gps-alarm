@@ -1,7 +1,7 @@
 // U12, U14-U17 and validity rules of the shared trip types (T22 §6).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/core/bridge/core_api.g.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/domain/trip_record.dart';
@@ -30,9 +30,13 @@ void main() {
       alarm: kTime15,
       startedAtMs: 1,
     );
-    const place = SavedPlace(
-      slot: SavedPlaceSlot.home,
+    const place = FavoriteRoute(
+      id: 'r1',
+      position: 0,
+      icon: FavoriteIcon.home,
       destination: d,
+      label: 'Đồng Hới quê',
+      createdAtMs: 1,
       updatedAtMs: 1,
     );
     const summary = ActiveTripSummary(
@@ -45,6 +49,7 @@ void main() {
       draft.toString(),
       record.toString(),
       place.toString(),
+      FavoriteRouteInput(icon: place.icon, destination: d).toString(),
       summary.toString(),
     ]) {
       expect(text, isNot(contains('21.0')));
@@ -161,28 +166,6 @@ void main() {
       );
       final draft = TripDraft.fromRecord(sampleRecord(id: 'r1', alarm: bad));
       expect(draft.alarm, isNull);
-    });
-
-    test('fromSavedPlace: no alarm, hint from kind', () {
-      const place = SavedPlace(
-        slot: SavedPlaceSlot.home,
-        destination: kBenXeMyDinh,
-        updatedAtMs: 1,
-      );
-      final draft = TripDraft.fromSavedPlace(place);
-      expect(draft.source, DestinationSource.savedPlace);
-      expect(draft.alarm, isNull);
-      expect(draft.vehicleHint, VehicleKindMsg.coach);
-      expect(
-        TripDraft.fromSavedPlace(
-          const SavedPlace(
-            slot: SavedPlaceSlot.work,
-            destination: kHomeAddress,
-            updatedAtMs: 1,
-          ),
-        ).vehicleHint,
-        VehicleKindMsg.unknown,
-      );
     });
 
     test('copyWith and equality', () {

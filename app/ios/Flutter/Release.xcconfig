@@ -1,4 +1,7 @@
 #include "Generated.xcconfig"
+#include "AppIdentity.xcconfig"
 // Diagnostics flag for CI test IPAs (T01.2 D6): only the ios-device job writes it, with
 // SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) NAPSTOP_DIAG. Gitignored; store builds (T40) never have it.
 #include? "Diag.xcconfig"
+// T40.1: signing of TestFlight builds, written by app/ios/scripts/tf-build.sh on the runner only. Gitignored.
+#include? "Signing.xcconfig"

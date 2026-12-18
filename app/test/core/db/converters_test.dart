@@ -38,13 +38,16 @@ void main() {
       'map_pin',
       'saved_place',
       'recent_trip',
+      // T47 FC01: appended, never renamed.
+      'favorite',
+      'favorite_switch',
     ]);
     _check(c, {for (final v in c.values) v: c.toSql(v)});
   });
 
-  test('U11 SavedPlaceSlot', () {
-    const c = SavedPlaceSlotConverter();
-    expect(c.values.map(c.toSql), ['home', 'hometown', 'work']);
+  test('U11 / T47 FavoriteIcon (v1 slot wire names kept)', () {
+    const c = FavoriteIconConverter();
+    expect(c.values.map(c.toSql), ['home', 'hometown', 'work', 'star']);
     _check(c, {for (final v in c.values) v: c.toSql(v)});
   });
 

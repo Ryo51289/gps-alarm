@@ -60,17 +60,17 @@ spec + "sau hiện thực" + "sau test" G1–G3, B1–B3); T16 (D1–D21); T18 �
 | Mục | Hiện trạng | Việc cho iOS | Task |
 |---|---|---|---|
 | Màn 0 quyền (T21) / thẻ "Sẵn sàng" (T22) | Dart đã có nhánh iOS (U08, U09, W12, W21: dòng Vị trí, Thông báo, Báo thức AlarmKit; `alarmChannel` chặn khi thiếu cả hai) | Chỉ cần native thật (T17.1). Kiểm trên Simulator + máy | T17.1 |
-| Info.plist | Thiếu | T17: `NSLocationWhenInUseUsageDescription`, `NSAlarmKitUsageDescription`, `UIBackgroundModes=[location]` (**không** `audio`), `NSSupportsLiveActivities` (giữ như probe S3); chẩn đoán `UIFileSharingEnabled` tới T40. T17.1: `InfoPlist.strings` vi/en, `PrivacyInfo.xcprivacy`. **Không** khai `NSLocationAlwaysAndWhenInUseUsageDescription` (ARCH §7.2) | T17, T17.1 |
+| Info.plist | Thiếu | T17: `NSLocationWhenInUseUsageDescription`, `NSAlarmKitUsageDescription`, `UIBackgroundModes=[location]` (**không** `audio`), `NSSupportsLiveActivities` (giữ như probe S3); chẩn đoán `UIFileSharingEnabled` (T40.1: bỏ khỏi Info.plist nguồn, chỉ IPA chẩn đoán được thêm lại bằng `diag-file-sharing.sh`). T17.1: `InfoPlist.strings` vi/en, `PrivacyInfo.xcprivacy`. **Không** khai `NSLocationAlwaysAndWhenInUseUsageDescription` (ARCH §7.2) | T17, T17.1 |
 | Sao lưu iCloud | Android loại `napstop_db/`, `napstop_onboarding`, `napstop_permissions` khỏi sao lưu (`data_extraction_rules.xml`). iOS: `Application Support` **có** trong sao lưu; `shared_preferences` = `NSUserDefaults` (cũng sao lưu) | T17: snapshot runtime `isExcludedFromBackup`. T17.1: đặt `isExcludedFromBackup` cho `Application Support/napstop_db/` (chứa toạ độ đích, **lỗ hổng riêng tư hiện có**) và quyết cờ màn 0 (TASKS T17: "quyết loại khỏi iCloud backup như Android") | T17, T17.1 |
 | Màn 5 / màn 8 | Android: `AlarmActivity` native ở `:ring` (T16 D8). Flutter có màn 5 dự phòng (T27 D1: chỉ khi app `resumed`, chuông kêu ≥ 4 s, `showAlarmScreen` = false) và màn 8 sau launch action | iOS: **UI AlarmKit của hệ thống** là bản tương đương `AlarmActivity` (toàn màn trên màn khoá, S3-1…4). Khi app đang mở, màn 5 Flutter hiện (vì `showAlarmScreen` = false), vuốt để tắt → `dismiss` → native `stop` alarm. Cách tắt lắc/phép tính, tăng dần, rung theo mức, flash, ưu tiên tai nghe **không** áp được lên UI AlarmKit (Q2). Màn 8 qua nút phụ AlarmKit (T17.2) | T17 (luồng tắt), T17.2, T28.3 |
 | Mở Maps chỉ đường (T27 D8) | Maps URLs `https://www.google.com/maps/dir/?api=1&destination=…` + `url_launcher` `externalApplication`, không `canLaunchUrl` | Dùng nguyên trên iOS: có app Google Maps thì mở app, không thì trình duyệt [G-URLS]. Không cần `LSApplicationQueriesSchemes` (không gọi `canLaunchUrl`). Chỉ kiểm trên Simulator/máy | T28.3 (kiểm) |
 | Google Maps iOS (T23) | `AppDelegate` gọi `GMSServices.provideAPIKey` từ `GMSApiKey` (`Secrets.xcconfig`, gitignore) | PO cấp khoá iOS; khoá giới hạn theo bundle id phải gồm cả bundle id có tiền tố xtool (`XTL-<TeamID>.app.napstop`); CI cần secret để IPA thử có bản đồ (Q5). Places dùng header `X-Ios-Bundle-Identifier` = bundle id thật lúc chạy | T23.1 |
 | Firebase iOS (T29) | Bước B chờ file cấu hình của PO; `telemetry_bootstrap` không có cấu hình thì no-op | Đăng ký app iOS trong dự án Firebase, `firebase_options` có mục iOS; Crashlytics cần bước tải dSYM (build phase) | T29.2 |
-| Flavor dev/prod | Android có; iOS không có scheme `dev` (workflow xoá `default-flavor`), `AppFlavor` = dev, bundle id `app.napstop` | Giữ một cấu hình tới T40 (Q6); T40.1 thêm scheme/flavor | T40.1 |
+| Flavor dev/prod | Android có; iOS không có scheme `dev` (workflow xoá `default-flavor`), `AppFlavor` = dev, bundle id `app.napstop` | Giữ một cấu hình tới T40 (Q6); scheme/flavor tách sang T40.2 (PO 18/12, T40.1 Q3) | T40.2 |
 | Chế độ giả lập (T18) | Android xong; T18 §13 liệt kê việc iOS | `SimulatedLocationSource` + `TripClock` có hệ số tốc độ trong NapStopCore; giữ phiên CoreLocation nền thật để app không bị treo | T18.1 |
 | Live Activity / thông báo thường trực | Android có thông báo FGS | iOS: chỉ báo xanh của hệ thống khi dùng vị trí nền (When In Use). Live Activity ngoài MVP (PRD §6) (Q9) | — |
 | Biểu tượng app iOS, ảnh store | Template Flutter | T39 | T39 |
-| Ký số, TestFlight, Time Sensitive, App Review | — | Cần tài khoản Apple Developer **trả phí** | T40.1, T40 |
+| Ký số, TestFlight, Time Sensitive, App Review | T40.1 bước A: `ios-testflight.yml` (dry/upload), `AppIdentity.xcconfig`, `Runner.entitlements` (Time Sensitive) | App đứng tên team Apple Developer **trả phí** của người bạn (ADR-005, PO 08/12); CI ký thủ công (Q1 = B) và tải lên TestFlight nội bộ | T40.1, T40 |
 
 ## 4. Kiến trúc iOS đề xuất (chi tiết ở T17)
 
@@ -110,7 +110,8 @@ Nhãn môi trường mới (đề xuất thêm vào chú giải TASKS): `wsl` = 
 | **T29.2** | Firebase iOS: app iOS trong dự án Firebase, `firebase_options` mục iOS, bước tải dSYM Crashlytics, kiểm payload không toạ độ trên iOS | linux + ci-mac + device | T29 bước B (cấu hình của PO) | Sự kiện thấy trong DebugView từ iPhone; crash thử lên Crashlytics; quét payload |
 | **T30 (iOS)** | Phần iOS của T30: 6 trace giả lập end-to-end trên iOS Simulator trong CI | ci-mac | T18.1, T28.3 | 6 trace pass trên Simulator |
 | **S4 / T31 / T32 (iOS)** | Lượt dài When In Use 10 giờ (C1, C2), pin, field test | device | T17.2, T18.1 | Như TASKS (S4 có sẵn tiêu chí iOS) |
-| **T40.1** | Chuẩn bị phát hành iOS: flavor/scheme `dev`/`prod`, bundle id `app.napstop(.dev)`, ký bằng tài khoản trả phí, capability Time Sensitive, bỏ khoá chẩn đoán (`UIFileSharingEnabled`), ghi chú App Review (AlarmKit cho báo theo vị trí, S3 R8) | ci-mac + paid | T33, T39 | Build ký số trên CI; checklist App Store |
+| **T40.1** | Chuẩn bị phát hành iOS: flavor/scheme `dev`/`prod`, bundle id `app.napstop(.dev)`, ký bằng tài khoản trả phí, capability Time Sensitive, bỏ khoá chẩn đoán (`UIFileSharingEnabled`), ghi chú App Review (AlarmKit cho báo theo vị trí, S3 R8). **Cập nhật 18/12** (spec `docs/specs/T40.1.md`, ADR-005): ký và tải lên từ CI dưới team của người bạn, giữ một bundle id `app.napstop`; flavor/scheme `dev`/`prod` tách sang T40.2 | ci-mac + paid | T33, T39 (PO 08/12: TestFlight nội bộ đi trước) | Build ký số trên CI; checklist App Store |
+| **T40.2** | Flavor/scheme iOS `dev`/`prod` (đề xuất T40.1 Q3, PO đồng ý 18/12), trước App Store | ci-mac | T40.1 | Hai scheme build được; bản prod không có cấu hình dev |
 | **T40 (iOS)** | TestFlight | ci-mac + paid | T40.1 | Người thử cài được; S3-3 kiểm lại trên bản TestFlight; Time Sensitive vượt Tập trung |
 
 ### 5.1 Thứ tự và đường găng
@@ -200,7 +201,7 @@ runner → dùng tiền tố hẹp (`swift`, `sim`) khi có thể (Q4).
 
 Bản chẩn đoán cho máy thật: job IPA tạo `app/ios/Flutter/Diag.xcconfig` (gitignore, `#include?` từ `Release.xcconfig` như
 `Secrets.xcconfig`) với `SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) NAPSTOP_DIAG` khi nhánh là `ci/ios-ipa-*`; Debug luôn có
-`NAPSTOP_DIAG`. Bản TestFlight (T40) không có tệp này.
+`NAPSTOP_DIAG`. Bản TestFlight (`ios-testflight.yml`, T40.1) không có tệp này: `tf-build.sh preflight` dừng nếu có, `release-ci-check.sh` R1/R4 kiểm lại.
 
 ### 6.6 Kiểm chứng theo task
 

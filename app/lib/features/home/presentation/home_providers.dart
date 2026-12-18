@@ -2,14 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:napstop/core/bridge/core_bridge.dart';
 import 'package:napstop/core/bridge/core_bridge_provider.dart';
 import 'package:napstop/core/device/device_providers.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/core/trip/domain/trip_record.dart';
 import 'package:napstop/core/trip/trip_providers.dart';
 import 'package:napstop/features/home/domain/readiness.dart';
-
-final savedPlacesProvider = StreamProvider<Map<SavedPlaceSlot, SavedPlace>>(
-  (ref) => ref.watch(savedPlacesRepositoryProvider).watchAll(),
-);
 
 final recentTripsProvider = StreamProvider<List<TripRecord>>(
   (ref) => ref.watch(tripsRepositoryProvider).watchRecentDestinations(),

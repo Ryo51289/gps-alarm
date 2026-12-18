@@ -1,7 +1,7 @@
 // Sample destinations, records and seeding helpers (T22). Not a test file.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:napstop/core/bridge/core_api.g.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
 import 'package:napstop/core/trip/domain/trip_record.dart';
@@ -70,15 +70,20 @@ TripRecord sampleRecord({
   startedAtMs: startedAtMs,
 );
 
-/// Seeds saved places and trips through the repositories.
+/// Seeds favorite routes (T47; [places]: icon → destination, settings
+/// null, in map order, then [routes]) and trips through the repositories.
 Future<void> seedData(
   ProviderContainer container, {
-  Map<SavedPlaceSlot, TripDestination> places = const {},
+  Map<FavoriteIcon, TripDestination> places = const {},
+  List<FavoriteRouteInput> routes = const [],
   List<TripRecord> trips = const [],
 }) async {
-  final placesRepo = container.read(savedPlacesRepositoryProvider);
-  for (final MapEntry(key: slot, value: d) in places.entries) {
-    await placesRepo.upsert(slot, d);
+  final routesRepo = container.read(favoriteRoutesRepositoryProvider);
+  for (final MapEntry(key: icon, value: d) in places.entries) {
+    await routesRepo.save(FavoriteRouteInput(icon: icon, destination: d));
+  }
+  for (final r in routes) {
+    await routesRepo.save(r);
   }
   final tripsRepo = container.read(tripsRepositoryProvider);
   for (final t in trips) {
@@ -86,12 +91,12 @@ Future<void> seedData(
   }
 }
 
-/// W01 data: Nhà + Quê saved, two recent train trips (time 15).
+/// W01 data: routes Nhà + Quê (defaults), two recent train trips (time 15).
 Future<void> seedW01(ProviderContainer container) => seedData(
   container,
   places: const {
-    SavedPlaceSlot.home: kHomeAddress,
-    SavedPlaceSlot.hometown: kHometown,
+    FavoriteIcon.home: kHomeAddress,
+    FavoriteIcon.hometown: kHometown,
   },
   trips: [
     sampleRecord(id: 'dh', startedAtMs: 20),

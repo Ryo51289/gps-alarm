@@ -14,10 +14,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:napstop/app/router/app_routes.dart';
 import 'package:napstop/core/bridge/core_bridge.dart';
 import 'package:napstop/core/design/design.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
+import 'package:napstop/core/trip/domain/favorite_route.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_draft.dart';
-import 'package:napstop/features/home/presentation/widgets/saved_place_tile.dart';
+import 'package:napstop/features/favorites/presentation/widgets/favorite_route_tile.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_core_bridge.dart';
@@ -30,8 +30,9 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Finder _tile(SavedPlaceSlot slot) =>
-    find.byWidgetPredicate((w) => w is SavedPlaceTile && w.slot == slot);
+Finder _tile(FavoriteIcon slot) => find.byWidgetPredicate(
+  (w) => w is FavoriteRouteTile && w.route.icon == slot,
+);
 
 List<String> _badgeLabels(WidgetTester tester) => tester
     .widgetList<NapBadge>(find.byType(NapBadge))
@@ -529,9 +530,9 @@ void main() {
           seed: (c) => seedData(
             c,
             places: const {
-              SavedPlaceSlot.home: kLongName,
-              SavedPlaceSlot.hometown: kHometown,
-              SavedPlaceSlot.work: kBenXeMyDinh,
+              FavoriteIcon.home: kLongName,
+              FavoriteIcon.hometown: kHometown,
+              FavoriteIcon.work: kBenXeMyDinh,
             },
             trips: [
               sampleRecord(id: 'a', destination: kLongName, startedAtMs: 30),
@@ -541,10 +542,22 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
-        final heights = SavedPlaceSlot.values
-            .map((s) => tester.getSize(_tile(s)).height)
-            .toSet();
-        expect(heights, hasLength(1));
+        // T47 §10: every switch stays inside the screen.
+        for (final s in [
+          FavoriteIcon.home,
+          FavoriteIcon.hometown,
+          FavoriteIcon.work,
+        ]) {
+          final sw = find.descendant(
+            of: _tile(s),
+            matching: find.byType(Switch),
+          );
+          expect(tester.getRect(sw).right, lessThanOrEqualTo(width));
+          expect(
+            tester.getSize(_tile(s)).height,
+            greaterThanOrEqualTo(kFavoriteRowMinHeight),
+          );
+        }
         final button = locale == 'vi' ? 'Kiểm tra quyền' : 'Check permissions';
         await tester.scrollUntilVisible(
           find.text(button),
@@ -599,7 +612,7 @@ void main() {
       expect(h.location, AppRoutes.alarmSettings);
     });
 
-    testWidgets('saved place while a trip runs: busy snack bar, "Mở" opens 4', (
+    testWidgets('T47 route while another trip runs: switch sheet, keep', (
       tester,
     ) async {
       final h = await pumpAppHarness(
@@ -607,18 +620,13 @@ void main() {
         bridge: FakeCoreBridge(active: activeTrip()),
         seed: seedW01,
       );
-      await _tap(tester, _tile(SavedPlaceSlot.home));
+      await _tap(tester, _tile(FavoriteIcon.home));
       expect(h.location, AppRoutes.home);
-      expect(
-        find.text(
-          'Đang có chuyến đi. Dừng chuyến đó trước khi đặt chuyến mới.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(SnackBarAction, 'Mở'));
-      await tester.pumpAndSettle();
-      expect(h.location, AppRoutes.tracking);
+      expect(find.text('Đổi sang tuyến Nhà?'), findsOneWidget);
+      await _tap(tester, find.text('Giữ chuyến cũ'));
+      expect(h.location, AppRoutes.home);
       expect(h.bridge.callCount('startTrip'), 0);
+      expect(h.bridge.callCount('stopTrip'), 0);
     });
 
     testWidgets('trip ended while screen 4 covered home: card gone on return', (
@@ -644,7 +652,8 @@ void main() {
     expect(find.text('Good evening'), findsOneWidget);
     expect(find.text('Where are you getting off today?'), findsOneWidget);
     expect(find.text('Search stations…'), findsOneWidget);
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.text('Favorite routes'.toUpperCase()), findsOneWidget);
+    expect(find.text('Add route'), findsOneWidget);
     expect(find.text('Train · Alert 15 min before'), findsNWidgets(2));
     expect(find.text('Ready for your trip'), findsOneWidget);
     expect(_badgeLabels(tester), [

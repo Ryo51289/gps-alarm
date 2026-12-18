@@ -4,7 +4,6 @@ library;
 
 import 'package:meta/meta.dart';
 import 'package:napstop/core/bridge/core_api.g.dart';
-import 'package:napstop/core/trip/domain/saved_place.dart';
 import 'package:napstop/core/trip/domain/trip_destination.dart';
 import 'package:napstop/core/trip/domain/trip_record.dart';
 
@@ -98,12 +97,6 @@ final class TripDraft {
     source: DestinationSource.recentTrip,
     alarm: record.alarm.isValid ? record.alarm : null,
     vehicleHint: record.vehicleHint,
-  );
-
-  /// A saved place (T22): no alarm choice, screen 3 uses its defaults.
-  factory fromSavedPlace(SavedPlace place) => TripDraft(
-    destination: place.destination,
-    source: DestinationSource.savedPlace,
   );
 
   final TripDestination destination;

@@ -15,7 +15,8 @@
 #       C4 every PrivacyInfo.xcprivacy in the bundle has NSPrivacyTracking != true and no NSPrivacyTrackingDomains.
 #       Summary lines ("- ...") on stdout, "::error::" lines on stderr; exit 1 when any check fails.
 #   firebase-ci-check.sh upload-dsyms <build_dir> <GoogleService-Info.plist>
-#       Collects the *.dSYM of <build_dir>/ios/Release-iphoneos (+ the Flutter engine dSYM if the cache has one), prints
+#       Collects the *.dSYM of <build_dir>/ios/Release-iphoneos, or of <build_dir>/dSYMs when <build_dir> is an Xcode
+#       archive (*.xcarchive, T40.1), (+ the Flutter engine dSYM if the cache has one), prints
 #       name/UUID/arch of each (dwarfdump -u), copies them to $NAPSTOP_DSYM_OUT when set, then runs Crashlytics
 #       upload-symbols -gsp <plist> -p ios <dSYM> for each. The tool comes from the SwiftPM checkout of firebase-ios-sdk
 #       (DerivedData or <build_dir>), else a shallow clone of the version in Package.resolved [13.1.1]. Its output goes
@@ -310,13 +311,16 @@ cmd_upload_dsyms() {
   local log="${NAPSTOP_DSYM_LOG:-$tmp/dsym-upload.log}"
   local dsyms=() d seen=" "
 
-  # Shallowest first; one dSYM per bundle name (the build products repeat some under sub-folders).
-  if [ -d "$build/ios/Release-iphoneos" ]; then
+  # Shallowest first; one dSYM per bundle name (the build products repeat some under sub-folders). An Xcode archive
+  # (T40.1) keeps them in <archive>/dSYMs.
+  local src="$build/ios/Release-iphoneos"
+  case "$build" in *.xcarchive | *.xcarchive/) [ -d "$build/dSYMs" ] && src="$build/dSYMs" ;; esac
+  if [ -d "$src" ]; then
     while IFS= read -r d; do
       case "$seen" in *" $(basename "$d") "*) continue ;; esac
       seen="$seen$(basename "$d") "
       dsyms+=("$d")
-    done < <(find "$build/ios/Release-iphoneos" -name '*.dSYM' -type d -prune |
+    done < <(find "$src" -name '*.dSYM' -type d -prune |
       awk '{ n = gsub(/\//, "/"); printf "%04d %s\n", n, $0 }' | LC_ALL=C sort | cut -d' ' -f2-)
   fi
   # The engine dSYM of the device slice (not ios-arm64_x86_64-simulator), unless the build already has one.
@@ -338,7 +342,7 @@ cmd_upload_dsyms() {
   esac
   if [ "${#dsyms[@]}" -eq 0 ]; then
     echo "- dSYM: none found"
-    echo "::error::no dSYM under $build/ios/Release-iphoneos" >&2
+    echo "::error::no dSYM under $src" >&2
     return 1
   fi
   echo "- dSYM: ${#dsyms[@]} found (Flutter engine: $engine)"
@@ -665,6 +669,20 @@ EOF
   else
     failed=$((failed + 1))
     echo "self-test FAIL: upload-dsyms with 2 dSYMs -> exit $rc" >&2
+    sed 's/^/    /' "$tmp/out" >&2
+  fi
+  # T40.1 TA09: an Xcode archive keeps its dSYMs in <archive>/dSYMs.
+  local archive="$tmp/X.xcarchive"
+  mkdir -p "$archive/dSYMs/Runner.app.dSYM/Contents" "$archive/dSYMs/Y.framework.dSYM" "$archive/Products/Applications"
+  rc=0
+  (FLUTTER_ROOT="$tmp/no-flutter" NAPSTOP_UPLOAD_SYMBOLS="$tmp/upload-symbols" NAPSTOP_DSYM_LOG="$tmp/up.log" \
+    cmd_upload_dsyms "$archive" "$tmp/good/Runner.app/GoogleService-Info.plist") >"$tmp/out" 2>/dev/null || rc=$?
+  if [ "$rc" = 0 ] && grep -q 'dSYM upload: ok (exit 0), 2 file(s)' "$tmp/out" \
+    && grep -q 'Y.framework.dSYM 01234567-89AB-CDEF-0123-456789ABCDEF arm64' "$tmp/out"; then
+    pass=$((pass + 1))
+  else
+    failed=$((failed + 1))
+    echo "self-test FAIL: upload-dsyms on an .xcarchive -> exit $rc" >&2
     sed 's/^/    /' "$tmp/out" >&2
   fi
   printf '#!/usr/bin/env bash\nexit 7\n' >"$tmp/upload-symbols"

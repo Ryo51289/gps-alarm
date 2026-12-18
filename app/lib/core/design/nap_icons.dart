@@ -42,4 +42,6 @@ abstract final class NapIcons {
   static const IconData fullScreen = Icons.fullscreen;
   static const IconData alarmClock = Icons.alarm;
   static const IconData timer = Icons.timer_outlined;
+  // T47: icon of a favorite route without a home, hometown or work icon.
+  static const IconData star = Icons.star_outline;
 }
